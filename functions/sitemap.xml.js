@@ -10,7 +10,9 @@ export async function onRequestGet({ env }) {
   const today = new Date().toISOString().split('T')[0];
 
   const staticUrls = [
-    { loc: `${base}/`, priority: '1.0', changefreq: 'daily' },
+    { loc: `${base}/`,               priority: '1.0', changefreq: 'daily' },
+    { loc: `${base}/signup`,         priority: '0.7', changefreq: 'monthly' },
+    { loc: `${base}/privacy-policy`, priority: '0.2', changefreq: 'yearly' },
   ];
 
   const clubUrls = (results || []).map(c => ({
