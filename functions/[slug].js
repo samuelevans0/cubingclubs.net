@@ -15,6 +15,17 @@ function esc(str) {
     .replace(/</g, '&lt;').replace(/>/g, '&gt;');
 }
 
+// JSON.stringify escapes quotes but not angle brackets, so a club description
+// containing "</script>" would close the ld+json block early and turn the rest
+// of the payload into live HTML. < and friends are valid JSON escapes and
+// parse back to the original characters.
+function jsonForScriptTag(value) {
+  return JSON.stringify(value)
+    .replace(/</g, '\\u003c')
+    .replace(/>/g, '\\u003e')
+    .replace(/&/g, '\\u0026');
+}
+
 // Build every relevant keyword variant for a location
 function locationKeywords(name, city, state, country) {
   const loc = [city, state].filter(Boolean);
@@ -77,6 +88,49 @@ function buildDescription(club, meetings) {
 
 // Day-of-week map for JSON-LD openingHours
 const DAYS = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+
+// Mirrors SCHOOL_LABELS in public/club.html
+const SCHOOL_LABELS = {
+  k12: 'K-12', elementary: 'Elementary School', middle: 'Middle School',
+  high: 'High School', college: 'College / University', public: 'Public School',
+};
+
+function formatTime12(t) {
+  if (!t) return '';
+  const [rawH, min] = t.split(':');
+  const h = parseInt(rawH, 10);
+  if (Number.isNaN(h)) return '';
+  const suffix = h >= 12 ? 'PM' : 'AM';
+  return `${h % 12 || 12}:${min ?? '00'} ${suffix}`;
+}
+
+// A crawlable stand-in for the interactive card client-side render() builds.
+// Same classes so it looks the same; the calendar controls are left to the JS.
+function ssrMeetingCard(m) {
+  const dt = new Date(m.date + 'T12:00:00');
+  if (Number.isNaN(dt.getTime())) return '';
+  const month = MONTHS[dt.getMonth()];
+  const day = dt.getDate();
+  const timeStr = formatTime12(m.time);
+  const endStr = m.end_time ? ' – ' + formatTime12(m.end_time) : '';
+  const where = [m.city, m.state, m.country].filter(Boolean).join(', ');
+
+  return `<div class="meeting-card">
+      <div class="meeting-date-box">
+        <div class="meeting-month">${esc(month)}</div>
+        <div class="meeting-day">${day}</div>
+      </div>
+      <div class="meeting-info">
+        <span class="meeting-type-badge">${esc(m.meeting_type || 'Club Meeting')}</span>
+        <div class="meeting-dow">${esc(DAYS[dt.getDay()])}, ${esc(month)} ${day}</div>
+        <div class="meeting-meta">
+          ${timeStr ? `<span>${esc(timeStr)}${esc(endStr)}</span>` : ''}
+          ${where ? `<span>${esc(where)}</span>` : ''}
+        </div>
+      </div>
+    </div>`;
+}
 function meetingToOpeningHours(m) {
   if (!m.date || !m.time) return null;
   try {
@@ -204,7 +258,42 @@ export async function onRequest({ request, env, params }) {
 ${club.city ? `<meta name="geo.placename" content="${esc(club.city)}" />` : ''}
 ${club.lat && club.lng ? `<meta name="geo.position" content="${club.lat};${club.lng}" />
 <meta name="ICBM" content="${club.lat}, ${club.lng}" />` : ''}
-<script type="application/ld+json">${JSON.stringify(jsonLd)}</script>`;
+<script type="application/ld+json">${jsonForScriptTag(jsonLd)}</script>`;
+
+  // ── Body injection ────────────────────────────────────────────────────────
+  // Without this the page ships "Loading club…" as its only text and every word
+  // of real content depends on Googlebot running the JS and waiting on
+  // /api/club-page. Render the substance server-side; client render() overwrites
+  // it with the interactive version the moment the script runs.
+  const schoolLabel = SCHOOL_LABELS[club.school_type];
+
+  // Logos and photos are usually base64 data URIs (12-22KB each). Inlining one
+  // here would ship it twice, because /api/club-page sends it again for the
+  // interactive render. Server-render only cheap http(s) images; the rest
+  // arrive on hydration.
+  const inlineable = url => /^https?:\/\//i.test(url || '');
+  const logoHtml = inlineable(club.logo_url)
+    ? `<img class="profile-logo" src="${esc(club.logo_url)}" alt="${esc(club.name)}" />`
+    : `<div class="profile-logo-placeholder">${esc((club.name || '?')[0].toUpperCase())}</div>`;
+
+  const bodyInjection = `
+    <div class="profile-hero">
+      ${logoHtml}
+      <h1 class="profile-name">${esc(club.name)}</h1>
+      ${club.meeting_place_name ? `<div class="profile-location" style="margin-bottom:3px;">${esc(club.meeting_place_name)}</div>` : ''}
+      ${loc ? `<div class="profile-location">${esc(loc)}</div>` : ''}
+      ${schoolLabel ? `<div><span class="school-badge">🎓 ${esc(schoolLabel)}</span></div>` : ''}
+    </div>
+
+    ${club.description ? `<p class="description">${esc(club.description)}</p>` : ''}
+
+    ${inlineable(club.photo_url) ? `<div class="club-photo-section"><img class="club-photo-thumb" src="${esc(club.photo_url)}" alt="${esc(club.name)} club photo" /></div>` : ''}
+
+    <div class="section-title">Upcoming Meetings</div>
+    ${meetings.length
+      ? meetings.map(ssrMeetingCard).join('')
+      : '<div class="empty-state">No upcoming meetings scheduled yet.</div>'}
+  `;
 
   // ── Patch club.html ───────────────────────────────────────────────────────
   const assetUrl = new URL('/club.html', request.url);
@@ -213,6 +302,17 @@ ${club.lat && club.lng ? `<meta name="geo.position" content="${club.lat};${club.
 
   // Replace generic title + inject all head meta
   html = html.replace('<title>Club — CubingClubs.net</title>', headInjection);
+
+  // Swap the loading placeholder for the rendered club. Kept as two
+  // single-line replacements so neither depends on the file's line endings.
+  html = html.replace(
+    '<div id="loading">Loading club…</div>',
+    '<div id="loading" style="display:none;">Loading club…</div>'
+  );
+  html = html.replace(
+    '<div class="page" id="page" style="display:none;"></div>',
+    `<div class="page" id="page" data-ssr="1">${bodyInjection}</div>`
+  );
 
   return new Response(html, {
     status: 200,

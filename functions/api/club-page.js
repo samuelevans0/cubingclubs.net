@@ -9,7 +9,7 @@ export async function onRequestGet({ request, env }) {
   if (!slug) return json({ error: 'slug required' }, 400);
 
   const club = await env.DB.prepare(
-    `SELECT id, name, city, state, country, logo_url, website, description,
+    `SELECT id, name, city, state, country, logo_url, photo_url, website, description,
             contact, phone, youtube, instagram, tiktok, facebook, community_group,
             meeting_place_name, school_type, slug, calendar_url
      FROM clubs WHERE slug = ? AND approved = 1 AND visible = 1`

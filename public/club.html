@@ -524,6 +524,10 @@ function loadClub() {
       // Ignore late failures from a load stranded by bfcache once the page
       // has already rendered via the pageshow retry.
       if (clubLoaded) return;
+      // The server already rendered this club into #page. A transient API
+      // failure should leave that standing, not replace a good page with
+      // "Club not found" — an unknown slug never gets this far, it 404s.
+      if (document.getElementById('page').dataset.ssr === '1') return;
       document.getElementById('loading').innerHTML = '<h2 style="color:#9CA3AF">Club not found.</h2><p style="margin-top:8px"><a href="/" style="color:#1A56DB">← Browse all clubs</a></p>';
     });
 }
