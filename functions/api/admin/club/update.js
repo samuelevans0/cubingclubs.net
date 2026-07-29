@@ -3,6 +3,7 @@
 // Body: { club_id, ...fields }
 
 import { getSession, json, cors } from "../../../_lib/auth.js";
+import { normaliseLocationFields } from "../../../_lib/location.js";
 
 const ALLOWED_FIELDS = [
   "name", "slug", "meeting_place_name", "address", "city", "state", "country", "lat", "lng",
@@ -22,6 +23,8 @@ export async function onRequestPost({ request, env }) {
 
   const { club_id, ...fields } = body;
   if (!club_id) return json({ error: "club_id is required" }, 400);
+
+  normaliseLocationFields(fields);
 
   const updates = [];
   const values = [];

@@ -4,7 +4,7 @@
 //   - comprehensive JSON-LD (SportsClub + LocalBusiness) with geo + meetings
 //   - SSR content block replacing the JS loading placeholder so Googlebot reads real content
 
-import { esc, jsonForScriptTag, slugifyRegion } from './_lib/html.js';
+import { esc, jsonForScriptTag, slugifyRegion, notFound } from './_lib/html.js';
 
 const STATIC_PAGES = new Set([
   'dashboard', 'signup', 'admin', 'verify-email',
@@ -152,12 +152,7 @@ export async function onRequest({ request, env, params }) {
     ).bind(slug).all(),
   ]);
 
-  if (!club) {
-    return new Response(
-      '<!DOCTYPE html><html lang="en"><head><title>Club Not Found — CubingClubs.net</title><link rel="canonical" href="https://cubingclubs.net/" /></head><body style="font-family:sans-serif;text-align:center;padding:4rem"><h1>Club not found</h1><p><a href="/">Browse all clubs</a></p></body></html>',
-      { status: 404, headers: { 'Content-Type': 'text/html' } }
-    );
-  }
+  if (!club) return notFound(request, env);
 
   const meetings = meetingsRes?.results ?? [];
 

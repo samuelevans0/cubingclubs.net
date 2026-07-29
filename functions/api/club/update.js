@@ -3,6 +3,7 @@
 
 import { getSession, json, cors } from "../../_lib/auth.js";
 import { notifyAdmins } from "../../_lib/webpush.js";
+import { normaliseLocationFields } from "../../_lib/location.js";
 
 const ALLOWED_FIELDS = [
   "name", "slug", "meeting_place_name", "address", "address_line2", "city", "state", "country", "lat", "lng",
@@ -91,6 +92,10 @@ export async function onRequestPost({ request, env, waitUntil }) {
       return json({ error: `${field} exceeds maximum length of ${max} characters` }, 400);
     }
   }
+
+  // Before geocoding and before the write, so the coordinates and the stored
+  // text are derived from the same normalised location.
+  normaliseLocationFields(body);
 
   const socialErr = validateSocials(body);
   if (socialErr) return json({ error: socialErr }, 400);

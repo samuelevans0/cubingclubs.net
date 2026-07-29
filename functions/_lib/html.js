@@ -21,6 +21,21 @@ export function jsonForScriptTag(value) {
     .replace(/&/g, '\\u0026');
 }
 
+// The styled 404 page, so a missing club, a missing region and an unmatched
+// path all land somewhere useful instead of on three different dead ends.
+// Never give a 404 a canonical tag pointing at a real page — that invites
+// Google to treat the error as an alias of the homepage.
+export async function notFound(request, env) {
+  const asset = await env.ASSETS.fetch(new URL('/404.html', request.url).toString());
+  return new Response(await asset.text(), {
+    status: 404,
+    headers: {
+      'Content-Type': 'text/html;charset=UTF-8',
+      'Cache-Control': 'no-store',
+    },
+  });
+}
+
 // Region slugs for /clubs/<region>. Shared so the sitemap, the region index and
 // the region pages themselves can never disagree about what a URL should be.
 export function slugifyRegion(name) {

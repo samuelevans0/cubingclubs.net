@@ -4,7 +4,7 @@
 // Nothing else on the site aims at those queries: the homepage targets the
 // generic term and a club page targets its own name.
 
-import { esc, jsonForScriptTag, slugifyRegion } from '../_lib/html.js';
+import { esc, jsonForScriptTag, slugifyRegion, notFound } from '../_lib/html.js';
 import { fetchClubs, buildRegions, withArticle } from '../_lib/regions.js';
 
 const BASE = 'https://cubingclubs.net';
@@ -52,12 +52,7 @@ export async function onRequestGet({ request, params, env }) {
   const clubs = await fetchClubs(env);
   const region = buildRegions(clubs).get(wanted);
 
-  if (!region) {
-    return new Response(
-      `<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8" /><title>No clubs listed there yet — CubingClubs.net</title><link rel="canonical" href="${BASE}/clubs" /></head><body style="font-family:sans-serif;text-align:center;padding:4rem"><h1>No clubs listed there yet</h1><p><a href="/clubs">Browse clubs by location</a> or <a href="/">see the whole directory</a>.</p></body></html>`,
-      { status: 404, headers: { 'Content-Type': 'text/html;charset=UTF-8' } }
-    );
-  }
+  if (!region) return notFound(request, env);
 
   const { name, kind } = region;
   const list = region.clubs;

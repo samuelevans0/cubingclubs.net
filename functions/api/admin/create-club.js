@@ -3,6 +3,7 @@
 // Body: { name, city, country, ...any other club fields }
 
 import { getSession, json, cors } from '../../_lib/auth.js';
+import { normaliseLocationFields } from '../../_lib/location.js';
 
 async function generateSlug(name, db) {
   const base = name.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 55);
@@ -42,6 +43,8 @@ export async function onRequestPost({ request, env }) {
   catch { return json({ error: 'Invalid JSON' }, 400); }
 
   if (!body.name) return json({ error: 'Club name is required' }, 400);
+
+  normaliseLocationFields(body);
 
   // Auto-geocode if no coordinates provided
   if (!body.lat && !body.lng && (body.address || body.city || body.country)) {
