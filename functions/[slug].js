@@ -4,27 +4,12 @@
 //   - comprehensive JSON-LD (SportsClub + LocalBusiness) with geo + meetings
 //   - SSR content block replacing the JS loading placeholder so Googlebot reads real content
 
+import { esc, jsonForScriptTag, slugifyRegion } from './_lib/html.js';
+
 const STATIC_PAGES = new Set([
   'dashboard', 'signup', 'admin', 'verify-email',
-  'forgot-password', 'reset-password', 'club', 'privacy-policy',
+  'forgot-password', 'reset-password', 'club', 'privacy-policy', 'clubs',
 ]);
-
-function esc(str) {
-  return String(str ?? '')
-    .replace(/&/g, '&amp;').replace(/"/g, '&quot;')
-    .replace(/</g, '&lt;').replace(/>/g, '&gt;');
-}
-
-// JSON.stringify escapes quotes but not angle brackets, so a club description
-// containing "</script>" would close the ld+json block early and turn the rest
-// of the payload into live HTML. < and friends are valid JSON escapes and
-// parse back to the original characters.
-function jsonForScriptTag(value) {
-  return JSON.stringify(value)
-    .replace(/</g, '\\u003c')
-    .replace(/>/g, '\\u003e')
-    .replace(/&/g, '\\u0026');
-}
 
 // Build every relevant keyword variant for a location
 function locationKeywords(name, city, state, country) {
@@ -272,6 +257,13 @@ ${club.lat && club.lng ? `<meta name="geo.position" content="${club.lat};${club.
   // interactive render. Server-render only cheap http(s) images; the rest
   // arrive on hydration.
   const inlineable = url => /^https?:\/\//i.test(url || '');
+
+  // Crawl path from a club into its location pages, and a genuinely useful
+  // "clubs near me" step for a reader who landed here from a search.
+  const regionLinks = [club.state, club.country]
+    .map(r => String(r ?? '').trim())
+    .filter((r, i, arr) => r && arr.indexOf(r) === i)
+    .map(r => `<a class="social-btn" style="width:auto;padding:0 0.85rem;font-size:13px;font-weight:600;text-decoration:none;" href="/clubs/${esc(slugifyRegion(r))}">Clubs in ${esc(r)}</a>`);
   const logoHtml = inlineable(club.logo_url)
     ? `<img class="profile-logo" src="${esc(club.logo_url)}" alt="${esc(club.name)}" />`
     : `<div class="profile-logo-placeholder">${esc((club.name || '?')[0].toUpperCase())}</div>`;
@@ -293,6 +285,11 @@ ${club.lat && club.lng ? `<meta name="geo.position" content="${club.lat};${club.
     ${meetings.length
       ? meetings.map(ssrMeetingCard).join('')
       : '<div class="empty-state">No upcoming meetings scheduled yet.</div>'}
+
+    ${regionLinks.length ? `<div class="section-title" style="margin-top:2rem;">More cubing clubs nearby</div>
+    <div style="display:flex;flex-wrap:wrap;gap:0.5rem;">
+      ${regionLinks.join('\n      ')}
+    </div>` : ''}
   `;
 
   // ── Patch club.html ───────────────────────────────────────────────────────

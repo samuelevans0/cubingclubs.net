@@ -151,6 +151,20 @@
   .popup-website { display: block; font-size: 12px; font-weight: 600; color: var(--brand); text-decoration: none; margin-top: 4px; }
   .popup-website:hover { text-decoration: underline; }
 
+  .region-strip { background: var(--surface); border-top: 1px solid var(--border); padding: 1.5rem 2rem 1.75rem; }
+  .region-strip h2 { font-family: 'Space Grotesk', sans-serif; font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-3); margin-bottom: 0.85rem; }
+  .region-strip-links { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+  .region-strip-links a {
+    display: inline-flex; align-items: baseline; gap: 0.4rem;
+    border: 1px solid var(--border); border-radius: 999px; padding: 5px 13px;
+    font-size: 13px; font-weight: 500; color: var(--text-2); text-decoration: none;
+    transition: border-color 0.15s, color 0.15s, background 0.15s;
+  }
+  .region-strip-links a:hover { border-color: var(--brand); color: var(--brand); background: var(--brand-light); }
+  .region-strip-links a span { font-size: 11px; color: var(--text-3); }
+  .region-strip-all { display: inline-block; margin-top: 0.9rem; font-size: 13px; font-weight: 600; color: var(--brand); text-decoration: none; }
+  .region-strip-all:hover { text-decoration: underline; }
+
   footer { background: var(--surface); border-top: 1px solid var(--border); padding: 0.85rem 2rem; font-size: 13px; color: var(--text-3); display: flex; align-items: center; gap: 1rem; }
   footer a { color: var(--brand); text-decoration: none; }
   footer a:hover { text-decoration: underline; }
@@ -273,6 +287,9 @@
     </div>
   </aside>
 </div>
+<!--SSR:REGIONS--><!-- functions/index.js fills this with links to every
+     /clubs/<region> page. It is the crawl path into the location pages and
+     the only place on the homepage that links to them. --><!--/SSR:REGIONS-->
 </main>
 
 <footer>

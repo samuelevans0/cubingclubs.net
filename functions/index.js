@@ -8,11 +8,8 @@
 // each club is linked by name; renderList() in index.html replaces it with the
 // interactive, map-linked version as soon as the script runs.
 
-function esc(str) {
-  return String(str ?? '')
-    .replace(/&/g, '&amp;').replace(/"/g, '&quot;')
-    .replace(/</g, '&lt;').replace(/>/g, '&gt;');
-}
+import { esc } from './_lib/html.js';
+import { fetchClubs, buildRegions, sortedRegions } from './_lib/regions.js';
 
 function clubCard(club) {
   const loc = [club.city, club.state, club.country].filter(Boolean).join(', ');
@@ -48,6 +45,31 @@ function clubCard(club) {
       </div>`;
 }
 
+// The homepage's club list is a map-linked panel, so it has nowhere natural to
+// put location links. This strip under the map is the crawl path into
+// /clubs/<region> and a plain-language way to browse for a reader too.
+function injectRegions(html, clubs) {
+  const regions = sortedRegions(buildRegions(clubs));
+  if (!regions.length) return html;
+
+  const links = regions
+    .map(r => `<a href="/clubs/${esc(r.slug)}">${esc(r.name)} <span>${r.clubs.length}</span></a>`)
+    .join('\n        ');
+
+  const block = `<section class="region-strip">
+      <h2>Browse cubing clubs by location</h2>
+      <div class="region-strip-links">
+        ${links}
+      </div>
+      <a class="region-strip-all" href="/clubs">All locations →</a>
+    </section>`;
+
+  const start = html.indexOf('<!--SSR:REGIONS-->');
+  const end = html.indexOf('<!--/SSR:REGIONS-->');
+  if (start === -1 || end <= start) return html;
+  return html.slice(0, start) + block + html.slice(end + '<!--/SSR:REGIONS-->'.length);
+}
+
 export async function onRequestGet({ request, env }) {
   const assetUrl = new URL('/index.html', request.url);
   const assetResponse = await env.ASSETS.fetch(
@@ -55,12 +77,8 @@ export async function onRequestGet({ request, env }) {
   );
   let html = await assetResponse.text();
 
-  const { results } = await env.DB.prepare(
-    `SELECT name, slug, meeting_place_name, city, state, country, logo_url
-     FROM clubs WHERE approved = 1 AND visible = 1 ORDER BY name ASC`
-  ).all();
-
-  const cards = (results || []).map(clubCard).join('\n      ');
+  const clubs = await fetchClubs(env);
+  const cards = clubs.map(clubCard).join('\n      ');
 
   // Only swap when both markers are present and there is something to show;
   // otherwise leave the skeletons alone rather than emptying the list.
@@ -69,6 +87,8 @@ export async function onRequestGet({ request, env }) {
   if (cards && start !== -1 && end > start) {
     html = html.slice(0, start) + cards + html.slice(end + '<!--/SSR:CLUBS-->'.length);
   }
+
+  html = injectRegions(html, clubs);
 
   return new Response(html, {
     status: 200,

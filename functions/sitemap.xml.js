@@ -1,27 +1,37 @@
 // functions/sitemap.xml.js
-// GET /sitemap.xml — dynamically lists all approved clubs for search engine indexing
+// GET /sitemap.xml — every indexable URL: the directory, the location pages
+// and one entry per approved club.
+
+import { fetchClubs, buildRegions, sortedRegions } from './_lib/regions.js';
 
 export async function onRequestGet({ env }) {
-  const { results } = await env.DB.prepare(
-    `SELECT slug FROM clubs WHERE approved = 1 AND visible = 1 ORDER BY name ASC`
-  ).all();
+  const clubs = await fetchClubs(env);
 
   const base = 'https://cubingclubs.net';
   const today = new Date().toISOString().split('T')[0];
 
   const staticUrls = [
     { loc: `${base}/`,               priority: '1.0', changefreq: 'daily' },
+    { loc: `${base}/clubs`,          priority: '0.8', changefreq: 'weekly' },
     { loc: `${base}/signup`,         priority: '0.7', changefreq: 'monthly' },
     { loc: `${base}/privacy-policy`, priority: '0.2', changefreq: 'yearly' },
   ];
 
-  const clubUrls = (results || []).map(c => ({
+  // Regions come from the same helper the pages use, so the sitemap can never
+  // advertise a /clubs/<region> URL that 404s.
+  const regionUrls = sortedRegions(buildRegions(clubs)).map(r => ({
+    loc: `${base}/clubs/${r.slug}`,
+    priority: '0.7',
+    changefreq: 'weekly',
+  }));
+
+  const clubUrls = clubs.map(c => ({
     loc: `${base}/${c.slug}`,
     priority: '0.8',
     changefreq: 'weekly',
   }));
 
-  const allUrls = [...staticUrls, ...clubUrls];
+  const allUrls = [...staticUrls, ...regionUrls, ...clubUrls];
 
   const xml = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
