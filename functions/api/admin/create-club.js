@@ -4,17 +4,7 @@
 
 import { getSession, json, cors } from '../../_lib/auth.js';
 import { normaliseLocationFields } from '../../_lib/location.js';
-
-async function generateSlug(name, db) {
-  const base = name.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 55);
-  if (!base) return '';
-  let candidate = base, n = 1;
-  while (true) {
-    const taken = await db.prepare('SELECT id FROM clubs WHERE slug = ?').bind(candidate).first();
-    if (!taken) return candidate;
-    candidate = base + n++;
-  }
-}
+import { validateClubName, validateSlug, normaliseSlug, generateSlug } from '../../_lib/club-identity.js';
 
 async function geocode(body) {
   try {
@@ -42,9 +32,22 @@ export async function onRequestPost({ request, env }) {
   try { body = await request.json(); }
   catch { return json({ error: 'Invalid JSON' }, 400); }
 
-  if (!body.name) return json({ error: 'Club name is required' }, 400);
-
   normaliseLocationFields(body);
+
+  // Same guards as the owner-facing path. This route had none, which is how a
+  // club with an empty description got in.
+  const nameErr = validateClubName(body.name);
+  if (nameErr) return json({ error: nameErr }, 400);
+
+  if (!body.description || body.description.trim().length < 25) {
+    return json({ error: 'Description must be at least 25 characters.' }, 400);
+  }
+
+  if (body.slug !== undefined) {
+    body.slug = normaliseSlug(body.slug);
+    const slugErr = validateSlug(body.slug);
+    if (slugErr) return json({ error: slugErr }, 400);
+  }
 
   // Auto-geocode if no coordinates provided
   if (!body.lat && !body.lng && (body.address || body.city || body.country)) {

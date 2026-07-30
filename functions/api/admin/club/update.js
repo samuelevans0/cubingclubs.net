@@ -4,6 +4,7 @@
 
 import { getSession, json, cors } from "../../../_lib/auth.js";
 import { normaliseLocationFields } from "../../../_lib/location.js";
+import { validateClubName, validateSlug, normaliseSlug } from "../../../_lib/club-identity.js";
 
 const ALLOWED_FIELDS = [
   "name", "slug", "meeting_place_name", "address", "city", "state", "country", "lat", "lng",
@@ -25,6 +26,17 @@ export async function onRequestPost({ request, env }) {
   if (!club_id) return json({ error: "club_id is required" }, 400);
 
   normaliseLocationFields(fields);
+
+  if (fields.name !== undefined) {
+    const nameErr = validateClubName(fields.name);
+    if (nameErr) return json({ error: nameErr }, 400);
+  }
+
+  if (fields.slug !== undefined) {
+    fields.slug = normaliseSlug(fields.slug);
+    const slugErr = validateSlug(fields.slug);
+    if (slugErr) return json({ error: slugErr }, 400);
+  }
 
   const updates = [];
   const values = [];

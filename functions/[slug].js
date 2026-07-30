@@ -1,8 +1,9 @@
 ﻿// functions/[slug].js
 // Serves club profile pages at /:slug with full server-side SEO injection:
-//   - keyword-rich <title>, meta description, keywords, Open Graph, Twitter Card
-//   - comprehensive JSON-LD (SportsClub + LocalBusiness) with geo + meetings
-//   - SSR content block replacing the JS loading placeholder so Googlebot reads real content
+//   - length-budgeted <title>, meta description, Open Graph, Twitter Card
+//   - JSON-LD: SportsClub + LocalBusiness with geo and meeting hours, plus a
+//     BreadcrumbList tying the club to its location pages
+//   - a server-rendered body, so the page's content does not depend on the JS
 
 import { esc, jsonForScriptTag, slugifyRegion, notFound } from './_lib/html.js';
 
@@ -11,46 +12,62 @@ const STATIC_PAGES = new Set([
   'forgot-password', 'reset-password', 'club', 'privacy-policy', 'clubs',
 ]);
 
-// Build every relevant keyword variant for a location
-function locationKeywords(name, city, state, country) {
-  const loc = [city, state].filter(Boolean);
-  const locFull = [city, state, country].filter(Boolean);
-  const terms = ['speedcubing', "Rubik's cube", 'cubing', 'Rubik\'s cubing'];
-  const types = ['club', 'clubs', 'competition', 'competitions', 'community', 'group'];
-  const kws = new Set();
+// Slugs that were repaired after the fact. The old URLs went out in the
+// sitemap, so they 301 to the corrected ones rather than starting to 404.
+const RENAMED_SLUGS = {
+  'cubingcorner25gmailcom': 'cubing-corner',
+  'https-www-instagram-com-bh-cube-society-igsh-exdqdgxlyjlqd25': 'bahrain-cube-society',
+};
 
-  // Club name itself
-  if (name) kws.add(name);
+// Google shows roughly 60 characters of a title. The old one was a fixed
+// template that ran 94-104 characters on every club, so the location — the part
+// that earns "<city> cubing club" — was always the bit cut off. Build the
+// richest variant that fits instead, and never drop the club's own name.
+const TITLE_BUDGET = 60;
+const BRAND = ' | CubingClubs.net';
 
-  // Term + type combos
-  for (const t of terms) {
-    for (const tp of types) {
-      kws.add(`${t} ${tp}`);
-      for (const l of loc) { kws.add(`${t} ${tp} ${l}`); kws.add(`${t} ${l} ${tp}`); }
-      if (country) { kws.add(`${t} ${tp} ${country}`); }
-    }
-    for (const l of loc) { kws.add(`${t} ${l}`); }
-    if (country) kws.add(`${t} ${country}`);
-  }
+// A club already called "... Cube Club" or "... Cubing Society" does not need
+// "Cubing Club" bolted on after it.
+const SELF_DESCRIBING = /\b(club|society|cubing|cubers?|cube)\b/i;
 
-  // Generic location combos
-  if (city)  kws.add(`cubing club ${city}`);
-  if (state) kws.add(`cubing club ${state}`);
-  if (city)  kws.add(`speedcubing ${city}`);
-  if (state) kws.add(`speedcubing ${state}`);
-  if (city)  kws.add(`Rubik's cube club ${city}`);
-  if (state) kws.add(`Rubik's cube club ${state}`);
-  if (locFull.length) kws.add(`cubing club near ${locFull.join(', ')}`);
-  kws.add('cubing club near me');
-  kws.add('speedcubing club near me');
+// City-states repeat themselves: Riyadh sits in Riyadh, Manama in Capital but
+// New York in New York. Joining blindly gives "Riyadh, Riyadh".
+function joinPlace(...parts) {
+  const seen = new Set();
+  return parts
+    .map(p => String(p ?? '').trim())
+    .filter(p => {
+      if (!p) return false;
+      const key = p.toLowerCase();
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    })
+    .join(', ');
+}
 
-  return [...kws].join(', ');
+function buildTitle(club) {
+  const name = String(club.name || '').trim();
+  const cityState = joinPlace(club.city, club.state);
+  const region = cityState || club.country || '';
+  const descriptor = SELF_DESCRIBING.test(name) ? '' : ' Cubing Club';
+
+  const candidates = [
+    region ? `${name}${descriptor} — ${region}${BRAND}` : null,
+    region ? `${name}${descriptor} — ${region}` : null,
+    club.city ? `${name}${descriptor} — ${club.city}` : null,
+    `${name}${descriptor}${BRAND}`,
+    `${name}${descriptor}`,
+    name,
+  ].filter(Boolean);
+
+  return candidates.find(t => t.length <= TITLE_BUDGET) || candidates[candidates.length - 1];
 }
 
 // Build a rich, natural-language description hitting all keyword variants
 function buildDescription(club, meetings) {
-  const loc = [club.city, club.state, club.country].filter(Boolean).join(', ');
-  const cityState = [club.city, club.state].filter(Boolean).join(', ');
+  const loc = joinPlace(club.city, club.state, club.country);
+  const cityState = joinPlace(club.city, club.state);
 
   let desc = '';
 
@@ -136,6 +153,12 @@ export async function onRequest({ request, env, params }) {
     return env.ASSETS.fetch(request);
   }
 
+  if (RENAMED_SLUGS[slug]) {
+    const target = new URL(request.url);
+    target.pathname = `/${RENAMED_SLUGS[slug]}`;
+    return Response.redirect(target.toString(), 301);
+  }
+
   // Fetch club + meetings in parallel
   const [club, meetingsRes] = await Promise.all([
     env.DB.prepare(
@@ -157,22 +180,17 @@ export async function onRequest({ request, env, params }) {
   const meetings = meetingsRes?.results ?? [];
 
   // ── SEO values ────────────────────────────────────────────────────────────
-  const loc      = [club.city, club.state, club.country].filter(Boolean).join(', ');
-  const cityState = [club.city, club.state].filter(Boolean).join(', ');
+  const loc      = joinPlace(club.city, club.state, club.country);
+  const cityState = joinPlace(club.city, club.state);
   const pageUrl  = `https://cubingclubs.net/${club.slug}`;
   const image    = (club.logo_url  && club.logo_url.startsWith('http'))  ? club.logo_url
                  : (club.photo_url && club.photo_url.startsWith('http')) ? club.photo_url
                  : 'https://cubingclubs.net/logo.png';
 
-  // Title: club name + location + type hint
-  const titleLoc = cityState ? `, ${cityState}` : (club.country ? `, ${club.country}` : '');
-  const title = `${club.name} — Speedcubing & Rubik's Cube Club${titleLoc} | CubingClubs.net`;
+  const title = buildTitle(club);
 
   // Meta description: natural prose covering all keyword variants
   const description = buildDescription(club, meetings);
-
-  // Keywords meta (Bing + others still use this)
-  const keywords = locationKeywords(club.name, club.city, club.state, club.country);
 
   // ── JSON-LD ───────────────────────────────────────────────────────────────
   const sameAs = [
@@ -218,10 +236,28 @@ export async function onRequest({ request, env, params }) {
     },
   };
 
+  // Club pages are the deepest tier, so they are the ones that benefit from
+  // breadcrumb rich results. Mirrors the visible "More cubing clubs nearby"
+  // links, using the region tiers the club actually has.
+  const trail = [{ name: 'Cubing clubs', item: 'https://cubingclubs.net/' },
+                 { name: 'By location',  item: 'https://cubingclubs.net/clubs' }];
+  for (const tier of [club.country, club.state]) {
+    const clean = String(tier ?? '').trim();
+    if (clean) trail.push({ name: clean, item: `https://cubingclubs.net/clubs/${slugifyRegion(clean)}` });
+  }
+  trail.push({ name: club.name, item: pageUrl });
+
+  const breadcrumbs = {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    'itemListElement': trail.map((t, i) => ({
+      '@type': 'ListItem', 'position': i + 1, 'name': t.name, 'item': t.item,
+    })),
+  };
+
   // ── Head injection ────────────────────────────────────────────────────────
   const headInjection = `<title>${esc(title)}</title>
 <meta name="description" content="${esc(description)}" />
-<meta name="keywords" content="${esc(keywords)}" />
 <link rel="canonical" href="${pageUrl}" />
 <meta property="og:type" content="website" />
 <meta property="og:title" content="${esc(title)}" />
@@ -238,7 +274,8 @@ export async function onRequest({ request, env, params }) {
 ${club.city ? `<meta name="geo.placename" content="${esc(club.city)}" />` : ''}
 ${club.lat && club.lng ? `<meta name="geo.position" content="${club.lat};${club.lng}" />
 <meta name="ICBM" content="${club.lat}, ${club.lng}" />` : ''}
-<script type="application/ld+json">${jsonForScriptTag(jsonLd)}</script>`;
+<script type="application/ld+json">${jsonForScriptTag(jsonLd)}</script>
+<script type="application/ld+json">${jsonForScriptTag(breadcrumbs)}</script>`;
 
   // ── Body injection ────────────────────────────────────────────────────────
   // Without this the page ships "Loading club…" as its only text and every word
@@ -276,12 +313,12 @@ ${club.lat && club.lng ? `<meta name="geo.position" content="${club.lat};${club.
 
     ${inlineable(club.photo_url) ? `<div class="club-photo-section"><img class="club-photo-thumb" src="${esc(club.photo_url)}" alt="${esc(club.name)} club photo" /></div>` : ''}
 
-    <div class="section-title">Upcoming Meetings</div>
+    <h2 class="section-title">Upcoming Meetings</h2>
     ${meetings.length
       ? meetings.map(ssrMeetingCard).join('')
       : '<div class="empty-state">No upcoming meetings scheduled yet.</div>'}
 
-    ${regionLinks.length ? `<div class="section-title" style="margin-top:2rem;">More cubing clubs nearby</div>
+    ${regionLinks.length ? `<h2 class="section-title" style="margin-top:2rem;">More cubing clubs nearby</h2>
     <div style="display:flex;flex-wrap:wrap;gap:0.5rem;">
       ${regionLinks.join('\n      ')}
     </div>` : ''}

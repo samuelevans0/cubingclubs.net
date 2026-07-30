@@ -4,6 +4,7 @@
 import { getSession, json, cors } from "../../_lib/auth.js";
 import { notifyAdmins } from "../../_lib/webpush.js";
 import { normaliseLocationFields } from "../../_lib/location.js";
+import { validateClubName, validateSlug, normaliseSlug, generateSlug } from "../../_lib/club-identity.js";
 
 const ALLOWED_FIELDS = [
   "name", "slug", "meeting_place_name", "address", "address_line2", "city", "state", "country", "lat", "lng",
@@ -28,19 +29,6 @@ function validateSocials(body) {
     if (!ok) return `${field} URL must be a ${domains[0]} link`;
   }
   return null;
-}
-
-async function generateSlug(name, db) {
-  const base = name.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 55);
-  if (!base) return '';
-  let candidate = base;
-  let n = 1;
-  while (true) {
-    const taken = await db.prepare('SELECT id FROM clubs WHERE slug = ?').bind(candidate).first();
-    if (!taken) return candidate;
-    candidate = base + n;
-    n++;
-  }
 }
 
 async function geocode(body) {
@@ -105,9 +93,19 @@ export async function onRequestPost({ request, env, waitUntil }) {
 
   if (!body.description || body.description.trim().length < 25) return json({ error: "Description must be at least 25 characters." }, 400);
 
+  // The name becomes the page's <title> and <h1>, so an email or a pasted link
+  // here is visible in Google's results and cannot be repaired later without
+  // guessing what the club is really called.
+  if (body.name !== undefined) {
+    const nameErr = validateClubName(body.name);
+    if (nameErr) return json({ error: nameErr }, 400);
+  }
+
   // Validate + uniqueness-check slug
   if (body.slug !== undefined) {
-    body.slug = body.slug.toLowerCase().replace(/[^a-z0-9-]/g, '-').replace(/-+/g, '-').replace(/^-|-$/g, '').slice(0, 60);
+    body.slug = normaliseSlug(body.slug);
+    const slugErr = validateSlug(body.slug);
+    if (slugErr) return json({ error: slugErr }, 400);
     if (body.slug) {
       const existingSlug = await env.DB.prepare(
         'SELECT id FROM clubs WHERE slug = ? AND user_id != ?'

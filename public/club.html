@@ -470,7 +470,7 @@ function render({ club, meetings }) {
     ${club.photo_url ? `<div class="club-photo-section"><img class="club-photo-thumb" src="${esc(club.photo_url)}" alt="Club photo" onclick="openLightbox(${JSON.stringify(club.photo_url).replace(/</g,'\\u003c')})" /></div>` : ''}
 
     <div style="display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap;margin-bottom:0.5rem;">
-      <div class="section-title" style="margin-bottom:0;">Upcoming Meetings</div>
+      <h2 class="section-title" style="margin-bottom:0;">Upcoming Meetings</h2>
       ${meetings.length ? (() => {
         const icsUrl    = club.calendar_url || ('https://cubingclubs.net/api/calendar/' + club.slug);
         const webcalUrl = icsUrl.replace(/^https?:\/\//, 'webcal://');
@@ -497,10 +497,34 @@ function render({ club, meetings }) {
       })() : ''}
     </div>
     ${meetingsHtml}
+    ${regionLinksHtml(club)}
   `;
 
   document.getElementById('loading').style.display = 'none';
   document.getElementById('page').style.display = 'block';
+}
+
+// Mirrors slugifyRegion in functions/_lib/html.js. Kept in step with the
+// server-rendered version so hydration does not drop these links.
+function regionSlug(name) {
+  return String(name == null ? '' : name)
+    .toLowerCase().trim()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+}
+
+function regionLinksHtml(club) {
+  const tiers = [club.state, club.country]
+    .map(r => String(r == null ? '' : r).trim())
+    .filter((r, i, arr) => r && arr.indexOf(r) === i);
+  if (!tiers.length) return '';
+
+  const links = tiers.map(r =>
+    `<a class="social-btn" style="width:auto;padding:0 0.85rem;font-size:13px;font-weight:600;text-decoration:none;" href="/clubs/${regionSlug(r)}">Clubs in ${esc(r)}</a>`
+  ).join('');
+
+  return `<h2 class="section-title" style="margin-top:2rem;">More cubing clubs nearby</h2>
+    <div style="display:flex;flex-wrap:wrap;gap:0.5rem;">${links}</div>`;
 }
 
 function openLightbox(src) {
