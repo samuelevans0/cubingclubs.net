@@ -421,10 +421,22 @@ const map = L.map('map', {
   maxBounds: [[-85, -180], [85, 180]],
   maxBoundsViscosity: 1.0
 }).setView([40, -100], 3);
-L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
-  attribution: '&copy; <a href="https://carto.com/">CARTO</a>',
-  subdomains: 'abcd', maxZoom: 19, noWrap: true
-}).addTo(map);
+// ─── PASTE YOUR CARTO BASEMAP KEY HERE ────────────────────────────────────
+// Free key (5M tiles/month, no account): https://carto.com/basemaps/apikey
+// While this is empty the map still works, but every tile comes back stamped
+// "API KEY REQUIRED". Paste the key between the quotes and that stops.
+const BASEMAP_KEY = 'cb1_28iz_1_a2ba2aec542b46c63d2294eb';
+// ──────────────────────────────────────────────────────────────────────────
+
+L.tileLayer(
+  'https://{s}.basemaps.cartocdn.com/rastertiles/light_all/{z}/{x}/{y}{r}.png'
+    + (BASEMAP_KEY ? '?key=' + BASEMAP_KEY : ''),
+  {
+    // CARTO's free tier requires BOTH credits to stay visible.
+    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>',
+    subdomains: 'abcd', maxZoom: 19, noWrap: true
+  }
+).addTo(map);
 
 map.on('click', () => { if (_skipNextMapClick) { _skipNextMapClick = false; return; } clearActive(); });
 map.on('popupclose', () => { if (!_skipNextMapClick) clearActive(); });
