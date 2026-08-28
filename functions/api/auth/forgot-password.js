@@ -4,7 +4,7 @@ import { generateToken, json, cors } from '../../_lib/auth.js';
 import { verifyTurnstile } from '../../_lib/turnstile.js';
 import { sendEmail, passwordResetEmail } from '../../_lib/email.js';
 
-export async function onRequestPost({ request, env }) {
+export async function onRequestPost({ request, env, waitUntil }) {
   let body;
   try { body = await request.json(); }
   catch { return json({ error: 'Invalid JSON' }, 400); }
@@ -36,11 +36,14 @@ export async function onRequestPost({ request, env }) {
     ).bind(token, user.id).run();
 
     const appUrl = env.APP_URL || 'https://cubingclubs.net';
-    sendEmail({
+    // waitUntil, not a bare call: the handler returns immediately below, and a
+    // dangling promise is cancelled when the request context tears down — the
+    // send was being killed mid-flight, so no reset email ever arrived.
+    waitUntil(sendEmail({
       to: user.email,
       subject: 'Reset your CubingClubs.net password',
       html: passwordResetEmail(`${appUrl}/reset-password?token=${token}`)
-    }, env).catch(err => console.error('Reset email failed:', err));
+    }, env).catch(err => console.error('Reset email failed:', err)));
   }
 
   return json({ ok: true });
