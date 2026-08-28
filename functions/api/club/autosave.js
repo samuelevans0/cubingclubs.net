@@ -29,17 +29,30 @@ export async function onRequestPost({ request, env }) {
   normaliseLocationFields(body);
 
   const existing = await env.DB.prepare(
-    "SELECT id, submitted_at FROM clubs WHERE user_id = ?"
+    "SELECT id, name, slug, submitted_at FROM clubs WHERE user_id = ?"
   ).bind(session.user_id).first();
 
   let slugWarning = null;
   if (body.slug !== undefined) {
     body.slug = normaliseSlug(body.slug);
+    // An empty profile URL means "pick one for me", never "erase the one I
+    // have". The dashboard posts every field on every autosave, so an untouched
+    // URL box sent slug:"" and the update below wrote it straight over the slug
+    // generated at insert — leaving the club with no page, no directory link
+    // and no sitemap entry.
+    if (!body.slug) delete body.slug;
     // A draft may hold a slug that is not yet claimable. Warn, don't reject —
     // rejecting here would mean losing the keystroke that caused it.
-    if (await isSlugTaken(env.DB, body.slug, existing?.id ?? null)) {
+    else if (await isSlugTaken(env.DB, body.slug, existing?.id ?? null)) {
       slugWarning = "That profile URL is already taken. You'll need a different one before submitting.";
     }
+  }
+
+  // Repair a row that has already lost its slug. Without a slug a club has no
+  // URL at all, so it cannot be linked from the directory or reach the sitemap.
+  if (existing && !existing.slug && !body.slug) {
+    const generated = await generateSlug(body.name || existing.name || "", env.DB);
+    if (generated) body.slug = generated;
   }
 
   if (existing) {

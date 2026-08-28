@@ -76,17 +76,29 @@ export async function onRequestPost({ request, env, waitUntil }) {
   // Read before the slug check: the uniqueness test excludes this club by its
   // own id, not by user_id (see isSlugTaken).
   const existing = await env.DB.prepare(
-    "SELECT id, submitted_at FROM clubs WHERE user_id = ?"
+    "SELECT id, name, slug, submitted_at FROM clubs WHERE user_id = ?"
   ).bind(session.user_id).first();
 
   // Validate + uniqueness-check slug
   if (body.slug !== undefined) {
     body.slug = normaliseSlug(body.slug);
-    const slugErr = validateSlug(body.slug);
-    if (slugErr) return json({ error: slugErr }, 400);
-    if (await isSlugTaken(env.DB, body.slug, existing?.id ?? null)) {
-      return json({ error: 'That profile URL is already taken.' }, 409);
+    // Empty means "pick one for me". Writing it through would erase the slug
+    // this club is already published under — see the note in autosave.js.
+    if (!body.slug) {
+      delete body.slug;
+    } else {
+      const slugErr = validateSlug(body.slug);
+      if (slugErr) return json({ error: slugErr }, 400);
+      if (await isSlugTaken(env.DB, body.slug, existing?.id ?? null)) {
+        return json({ error: 'That profile URL is already taken.' }, 409);
+      }
     }
+  }
+
+  // A submitted club must be reachable, so never let one through without a slug.
+  if (existing && !existing.slug && !body.slug) {
+    const generated = await generateSlug(body.name || existing.name || "", env.DB);
+    if (generated) body.slug = generated;
   }
 
   if (body.address || body.city || body.postal_code) {
