@@ -4,7 +4,7 @@
 
 import { getSession, json, cors } from '../../_lib/auth.js';
 import { normaliseLocationFields } from '../../_lib/location.js';
-import { validateClubName, validateSlug, normaliseSlug, generateSlug } from '../../_lib/club-identity.js';
+import { validateClubName, validateSlug, normaliseSlug, generateSlug, isSlugTaken } from '../../_lib/club-identity.js';
 
 async function geocode(body) {
   try {
@@ -47,6 +47,11 @@ export async function onRequestPost({ request, env }) {
     body.slug = normaliseSlug(body.slug);
     const slugErr = validateSlug(body.slug);
     if (slugErr) return json({ error: slugErr }, 400);
+    // An explicit slug got no uniqueness check here; only the generated one
+    // below was ever made unique.
+    if (await isSlugTaken(env.DB, body.slug)) {
+      return json({ error: 'That profile URL is already taken by another club.' }, 409);
+    }
   }
 
   // Auto-geocode if no coordinates provided

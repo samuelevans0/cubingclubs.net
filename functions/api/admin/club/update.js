@@ -4,7 +4,7 @@
 
 import { getSession, json, cors } from "../../../_lib/auth.js";
 import { normaliseLocationFields } from "../../../_lib/location.js";
-import { validateClubName, validateSlug, normaliseSlug } from "../../../_lib/club-identity.js";
+import { validateClubName, validateSlug, normaliseSlug, isSlugTaken } from "../../../_lib/club-identity.js";
 
 const ALLOWED_FIELDS = [
   "name", "slug", "meeting_place_name", "address", "city", "state", "country", "lat", "lng",
@@ -36,6 +36,11 @@ export async function onRequestPost({ request, env }) {
     fields.slug = normaliseSlug(fields.slug);
     const slugErr = validateSlug(fields.slug);
     if (slugErr) return json({ error: slugErr }, 400);
+    // This route had no uniqueness check at all, so an admin edit could point
+    // two clubs at one URL without any error.
+    if (await isSlugTaken(env.DB, fields.slug, club_id)) {
+      return json({ error: 'That profile URL is already taken by another club.' }, 409);
+    }
   }
 
   const updates = [];

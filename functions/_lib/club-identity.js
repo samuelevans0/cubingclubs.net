@@ -73,3 +73,19 @@ export async function generateSlug(name, db) {
     n++;
   }
 }
+
+// Is `slug` already used by some club other than `excludeClubId`?
+//
+// Compares on the club's own id, never on user_id. Admin-created clubs have
+// user_id NULL, and `user_id != ?` evaluates to NULL — not true — for those
+// rows, so a user_id-based check silently skips every ownerless club. A member
+// could then claim a slug that is already serving a live club page, and since
+// clubs.slug has no UNIQUE constraint the database accepts it: /<slug> then
+// resolves to whichever row comes back first and the other club is unreachable.
+export async function isSlugTaken(db, slug, excludeClubId = null) {
+  if (!slug) return false;
+  const row = excludeClubId
+    ? await db.prepare('SELECT id FROM clubs WHERE slug = ? AND id != ?').bind(slug, excludeClubId).first()
+    : await db.prepare('SELECT id FROM clubs WHERE slug = ?').bind(slug).first();
+  return !!row;
+}
