@@ -19,15 +19,10 @@ export async function hashPassword(password) {
 export async function verifyPassword(password, storedHash) {
   const enc = new TextEncoder();
   if (!storedHash) return false;
-  if (!storedHash.startsWith('v2:')) {
-    // Legacy: static salt
-    const key = await crypto.subtle.importKey('raw', enc.encode(password), 'PBKDF2', false, ['deriveBits']);
-    const bits = await crypto.subtle.deriveBits(
-      { name: 'PBKDF2', hash: 'SHA-256', salt: enc.encode('globalcubing-salt-v1'), iterations: 100000 },
-      key, 256
-    );
-    return btoa(String.fromCharCode(...new Uint8Array(bits))) === storedHash;
-  }
+  // Only the v2 per-user-random-salt format exists. The old static-salt branch
+  // was removed 2026-08-27 once every account had been upgraded on login
+  // (verified: 30 of 30 on v2). A hash in any other shape is not valid.
+  if (!storedHash.startsWith('v2:')) return false;
   const [, saltHex, hashB64] = storedHash.split(':');
   const saltArr = new Uint8Array(saltHex.match(/.{2}/g).map(h => parseInt(h, 16)));
   const key = await crypto.subtle.importKey('raw', enc.encode(password), 'PBKDF2', false, ['deriveBits']);
@@ -36,12 +31,6 @@ export async function verifyPassword(password, storedHash) {
     key, 256
   );
   return btoa(String.fromCharCode(...new Uint8Array(bits))) === hashB64;
-}
-
-// Returns true when the stored hash was created with the old static salt.
-// Callers should re-hash and persist after a successful login.
-export function isLegacyHash(storedHash) {
-  return !!storedHash && !storedHash.startsWith('v2:');
 }
 
 export function generateToken() {
