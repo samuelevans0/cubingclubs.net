@@ -13,6 +13,9 @@ p{color:#4B5563;font-size:15px;line-height:1.6;margin:0 0 20px}
 .btn{display:block;text-align:center;background:#1A56DB;color:#fff!important;text-decoration:none;padding:14px 24px;border-radius:8px;font-weight:600;font-size:15px;margin-bottom:20px}
 .link{color:#1A56DB;word-break:break-all;font-size:12px;text-align:center;display:block;margin-bottom:16px}
 .small{color:#9CA3AF;font-size:12px;text-align:center;margin:0}
+.todo{margin:0 0 20px;padding:12px 16px 12px 32px;background:#F9FAFB;border:1px solid #E4E7EC;border-radius:8px;color:#4B5563;font-size:15px;line-height:1.9}
+.unsub{color:#9CA3AF;font-size:12px;text-align:center;margin:24px 0 0;padding-top:16px;border-top:1px solid #E4E7EC}
+.unsub a{color:#9CA3AF}
 `;
 
 const LOGO = `<div class="logo">
@@ -86,7 +89,10 @@ export async function sendEmail({ to, subject, html }, env) {
     console.log(`[email] No RESEND_API_KEY — skipping send to ${to}: ${subject}`);
     return;
   }
-  const from = env.EMAIL_FROM || 'CubingClubs.net <noreply@globalcubing.com>';
+  // No fallback on purpose: the old default pointed at a domain with no DNS,
+  // so an unset value failed every send silently instead of loudly.
+  if (!env.EMAIL_FROM) throw new Error('EMAIL_FROM is not configured');
+  const from = env.EMAIL_FROM;
   const res = await fetch('https://api.resend.com/emails', {
     method: 'POST',
     headers: { 'Authorization': `Bearer ${env.RESEND_API_KEY}`, 'Content-Type': 'application/json' },
@@ -98,4 +104,99 @@ export async function sendEmail({ to, subject, html }, env) {
     err.status = res.status;
     throw err;
   }
+}
+
+// --- Submission reminders (1 / 3 / 14 days) ---------------------------------
+// audience: 'verify'  — registered, email never confirmed, no club row
+//           'start'   — confirmed, but never entered anything
+//           'finish'  — has a saved draft that was never submitted
+// stage:    1 = day 1, 2 = day 3, 3 = day 14 (final)
+
+const REMINDER_COPY = {
+  verify: {
+    1: {
+      subject: "Confirm your email to list your club",
+      h1: "One step left",
+      body: "<p>Your CubingClubs.net account is set up. Confirm this address and you can add your club to the directory.</p>",
+    },
+    2: {
+      subject: "Your club isn't listed yet",
+      h1: "Your email still isn't confirmed",
+      body: "<p>Nothing you enter can go live until this address is confirmed. It takes one click.</p>",
+    },
+    3: {
+      subject: "Last reminder about your CubingClubs.net account",
+      h1: "Last reminder",
+      body: "<p>This address was never confirmed, so your club isn't in the directory. This is the last email we'll send about it.</p>",
+    },
+  },
+  start: {
+    1: {
+      subject: "Add your club to CubingClubs.net",
+      h1: "Add your club",
+      body: "<p>Your account is ready and nothing has been entered yet. A listing needs a name, where you meet, a short description, and one way for people to reach you.</p>",
+    },
+    2: {
+      subject: "Your club isn't listed yet",
+      h1: "Your club isn't listed yet",
+      body: "<p>You signed up a few days ago but haven't added a listing. Cubers searching your area won't find you until you do.</p>",
+    },
+    3: {
+      subject: "Last reminder about your club listing",
+      h1: "Last reminder",
+      body: "<p>Your account is still empty, so there's nothing in the directory for your club. This is the last email we'll send about it. Your account stays open if you want to come back to it.</p>",
+    },
+  },
+  finish: {
+    1: {
+      subject: "Finish your club listing",
+      h1: "Saved, but not submitted",
+      body: name => `<p>Everything you entered for <strong>${name}</strong> is saved. It hasn't been submitted for review, so it isn't public yet.</p>`,
+    },
+    2: {
+      subject: "Your club is still a draft",
+      h1: "Still a draft",
+      body: name => `<p><strong>${name}</strong> has been sitting unsubmitted for a few days. Nothing is lost, it just hasn't been sent to us for review.</p>`,
+    },
+    3: {
+      subject: "Last reminder about your club listing",
+      h1: "Last reminder",
+      body: name => `<p><strong>${name}</strong> is still saved and still unsubmitted. This is the last email we'll send about it. Log in whenever you're ready and it will be where you left it.</p>`,
+    },
+  },
+};
+
+const REMINDER_CTA = {
+  verify: "Confirm email address",
+  start:  "Add your club",
+  finish: "Finish and submit",
+};
+
+export function submissionReminderEmail({ audience, stage, clubName, missing, actionUrl, unsubscribeUrl }) {
+  const copy = REMINDER_COPY[audience]?.[stage];
+  if (!copy) throw new Error(`No reminder copy for ${audience} stage ${stage}`);
+
+  const name = esc(clubName || "your club");
+  const body = typeof copy.body === "function" ? copy.body(name) : copy.body;
+
+  const todo = (audience === "finish" && missing?.length)
+    ? `<p>Still needed before it can be submitted:</p>
+       <ul class="todo">${missing.map(m => `<li>${esc(m)}</li>`).join("")}</ul>`
+    : "";
+
+  const expiry = audience === "verify"
+    ? `<p class="small">This link is good for 24 hours.</p>`
+    : "";
+
+  return {
+    subject: copy.subject,
+    html: wrap(`
+      <h1>${copy.h1}</h1>
+      ${body}
+      ${todo}
+      <a class="btn" href="${esc(actionUrl)}">${REMINDER_CTA[audience]}</a>
+      ${expiry}
+      <p class="unsub"><a href="${esc(unsubscribeUrl)}">Stop receiving these reminders</a></p>
+    `),
+  };
 }

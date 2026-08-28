@@ -146,6 +146,29 @@
   .form-footer { display: flex; align-items: center; justify-content: space-between; margin-top: 1.5rem; }
   .save-msg { font-size: 13px; color: var(--success); display: none; }
   .save-msg.visible { display: block; }
+
+  /* Autosave indicator */
+  .autosave { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--text-3); min-height: 18px; transition: color .15s; }
+  .autosave .dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; flex-shrink: 0; }
+  .autosave.saving { color: var(--text-3); }
+  .autosave.saved { color: var(--success); }
+  .autosave.failed { color: var(--danger); }
+
+  /* Submit block */
+  .submit-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 1.5rem; margin-top: 1.5rem; }
+  .submit-card.ready { border-color: var(--brand); }
+  .submit-title { font-size: 16px; font-weight: 700; color: var(--text); margin-bottom: 4px; }
+  .submit-sub { font-size: 13.5px; color: var(--text-3); line-height: 1.55; margin-bottom: 1rem; }
+  .btn-submit-club { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; background: var(--brand); color: #fff; border: 0; border-radius: 10px; padding: 16px 24px; font-size: 16px; font-weight: 700; font-family: inherit; cursor: pointer; transition: background .15s, opacity .15s; }
+  .btn-submit-club:hover:not(:disabled) { background: var(--brand-dark, #1442ad); }
+  .btn-submit-club:disabled { opacity: .5; cursor: not-allowed; }
+  .checklist { list-style: none; padding: 0; margin: 0 0 1rem; }
+  .checklist li { display: flex; align-items: flex-start; gap: 8px; font-size: 13.5px; color: var(--text-2, var(--text-3)); padding: 5px 0; }
+  .checklist li .mark { flex-shrink: 0; width: 16px; height: 16px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 700; margin-top: 1px; }
+  .checklist li.done .mark { background: var(--success-light); color: var(--success); }
+  .checklist li.todo .mark { background: var(--warn-light); color: var(--warn); }
+  .checklist li.done { color: var(--text-3); }
+  .req { color: var(--danger); font-weight: 700; margin-left: 2px; }
   .error-msg { font-size: 13px; color: var(--danger); display: none; }
   .error-msg.visible { display: block; }
 
@@ -278,7 +301,7 @@
     <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"/></svg>
     <div class="verify-banner-text">
       <strong>Verify your email address</strong>
-      Check your inbox for a verification link. You must verify before saving your club.
+      Check your inbox for a verification link. Everything you type here is saved either way, but you need to verify before you can submit your club.
     </div>
     <button class="verify-banner-btn" id="resend-btn" onclick="resendVerification()">Resend email</button>
   </div>
@@ -329,7 +352,7 @@
     <div class="card-title">Basic Info</div>
     <div class="field-grid">
       <div class="field full">
-        <label for="f-name">Club Name</label>
+        <label for="f-name">Club Name <span class="req" title="Required to submit">*</span></label>
         <input type="text" id="f-name" placeholder="e.g. Soda City Cubing" />
       </div>
       <div class="field full">
@@ -439,7 +462,8 @@
 
   <!-- CONTACT & LINKS -->
   <div class="card">
-    <div class="card-title">Contact & Links</div>
+    <div class="card-title">Contact & Links <span class="req" title="Required to submit">*</span></div>
+    <div class="field-hint" style="margin:-0.25rem 0 1rem;">Fill in at least one of these, or one social account below. YouTube does not count, since people cannot reach you there.</div>
     <div class="field-grid">
       <div class="field">
         <label for="f-website">Website</label>
@@ -516,17 +540,35 @@
   <div class="card">
     <div class="card-title">Description</div>
     <div class="field">
-      <label for="f-description">About your club</label>
+      <label for="f-description">About your club <span class="req" title="Required to submit">*</span></label>
       <textarea id="f-description" placeholder="Tell visitors what your club is about, when you meet, who's welcome..."></textarea>
     </div>
   </div>
 
-  <div class="form-footer">
-    <div>
-      <div class="save-msg" id="save-msg">Changes saved!</div>
-      <div class="error-msg" id="save-error"></div>
-    </div>
-    <button class="btn btn-primary" id="save-btn" onclick="saveClub()">Save Changes</button>
+  <div class="form-footer" style="justify-content:flex-start;">
+    <div class="autosave" id="autosave-status"></div>
+  </div>
+
+  <!-- Save block for a club that is already submitted or approved. Autosave
+       runs underneath, but a listing you have published deserves an explicit
+       way to save and an explicit confirmation — removing the button entirely
+       left owners with no way to tell whether an edit had taken. -->
+  <div class="submit-card" id="saved-card" style="display:none;">
+    <div class="submit-title">Save your changes</div>
+    <div class="submit-sub">Edits save automatically as you type. Use this if you want to be sure.</div>
+    <button class="btn-submit-club" id="save-now-btn" onclick="saveNow()">Save changes</button>
+    <div class="error-msg" id="saved-error" style="margin-top:12px;"></div>
+    <div class="save-msg" id="saved-msg" style="margin-top:12px;">Changes saved!</div>
+  </div>
+
+  <!-- Submit block. Shown only while the club is still a draft. -->
+  <div class="submit-card" id="submit-card" style="display:none;">
+    <div class="submit-title" id="submit-title">Submit your club</div>
+    <div class="submit-sub" id="submit-sub">Everything here saves as you type. Submitting sends your listing to us for review. Once it's approved it goes live in the directory.</div>
+    <ul class="checklist" id="submit-checklist"></ul>
+    <button class="btn-submit-club" id="submit-btn" onclick="submitClub()">Submit club</button>
+    <div class="error-msg" id="save-error" style="margin-top:12px;"></div>
+    <div class="save-msg" id="save-msg" style="margin-top:12px;">Changes saved!</div>
   </div>
   </div><!-- /tab-club -->
 
@@ -811,7 +853,7 @@
 
 <script>
 const TEXT_FIELDS = ["name","slug","meeting_place_name","address","address_line2","city","state","postal_code","country","website","contact","phone","community_group","youtube","instagram","tiktok","facebook","description"];
-let _isNewClub = false;
+// _isDraft lives with the autosave code below.
 const DEF_FIELDS = ["def_time","def_end_time"]; // time inputs handled separately
 const SOCIAL_RULES = {
   youtube:   ["youtube.com","youtu.be"],
@@ -931,7 +973,6 @@ let _currentClub = null;
 function showDashboard(user, club) {
   _currentUser = user;
   _currentClub = club || null;
-  document.getElementById("login-screen").style.display = "none";
   document.getElementById("dashboard").style.display = "block";
   initOwnerNotifyBtn();
   document.getElementById("main-nav").innerHTML = `
@@ -956,7 +997,8 @@ function showDashboard(user, club) {
     chip.textContent = "⚠ Not verified";
   }
 
-  _isNewClub = !club;
+  // A club with no submitted_at is a draft: saved, but never sent for review.
+  _isDraft = !club || !club.submitted_at;
   if (club) {
     TEXT_FIELDS.forEach(f => {
       const el = document.getElementById("f-" + f);
@@ -992,7 +1034,9 @@ function showDashboard(user, club) {
     }
 
     const badge = document.getElementById("approval-badge");
-    if (club.approved) {
+    if (!club.submitted_at) {
+      badge.innerHTML = `<span class="status-badge pending"><span class="status-dot"></span>Draft — saved, not submitted yet</span>`;
+    } else if (club.approved) {
       badge.innerHTML = `<span class="status-badge approved"><span class="status-dot"></span>Approved — visible on directory</span>`;
     } else if (club.denial_message) {
       badge.innerHTML = `<span class="status-badge denied"><span class="status-dot"></span>Not Approved — ${esc2(club.denial_message)}</span>`;
@@ -1006,6 +1050,8 @@ function showDashboard(user, club) {
       ? "Your club is visible to the public."
       : "Your club is hidden from the directory.";
   }
+
+  wireAutosave();
 }
 
 function switchTab(tab) {
@@ -1322,41 +1368,30 @@ async function geocodeAddress(query) {
   return null;
 }
 
-async function saveClub() {
-  if (!validateAllSocials()) {
-    document.getElementById("save-error").textContent = "Fix social link errors before saving.";
-    document.getElementById("save-error").classList.add("visible");
-    return;
-  }
-  const _contact = document.getElementById("f-contact")?.value?.trim();
-  const _phone   = document.getElementById("f-phone")?.value?.trim();
-  const _ig      = document.getElementById("f-instagram")?.value?.trim();
-  const _fb      = document.getElementById("f-facebook")?.value?.trim();
-  const _tt      = document.getElementById("f-tiktok")?.value?.trim();
-  const _cg      = document.getElementById("f-community_group")?.value?.trim();
-  if (!_contact && !_phone && !_ig && !_fb && !_tt && !_cg) {
-    document.getElementById("save-validation-msg").textContent = "Please provide at least one way to contact your club — email, phone, Instagram, Facebook, TikTok, or a community group link.";
-    document.getElementById("save-validation-modal").style.display = "flex";
-    return;
-  }
-  const _desc = document.getElementById("f-description")?.value?.trim();
-  if (!_desc || _desc.length < 25) {
-    document.getElementById("save-validation-msg").textContent = "Please add a description for your club (at least 25 characters) so visitors know what it's about.";
-    document.getElementById("save-validation-modal").style.display = "flex";
-    return;
-  }
-  const btn = document.getElementById("save-btn");
-  const msg = document.getElementById("save-msg");
-  const err = document.getElementById("save-error");
-  msg.classList.remove("visible"); err.classList.remove("visible");
-  btn.disabled = true; btn.textContent = "Saving...";
+// --- Draft autosave --------------------------------------------------------
+// Nothing the user types is ever lost, including before their email is
+// verified. Submission is a separate, explicit act (submitClub below).
 
+let _isDraft = true;          // no club row yet counts as a draft
+let _dirty = false;
+let _autosaveTimer = null;
+let _autosaveInFlight = false;
+let _autosavePending = false;
+let _autosaveFails = 0;
+
+function setAutosaveStatus(state, text) {
+  const el = document.getElementById("autosave-status");
+  if (!el) return;
+  el.className = "autosave" + (state ? " " + state : "");
+  el.innerHTML = text ? `<span class="dot"></span><span>${esc2(text)}</span>` : "";
+}
+
+function collectBody() {
   const body = {};
   TEXT_FIELDS.forEach(f => {
     const el = document.getElementById("f-" + f);
     if (el) body[f] = el.value;
   });
-  // Meeting defaults
   body.def_time = document.getElementById("f-def_time")?.value || "";
   body.def_end_time = document.getElementById("f-def_end_time")?.value || "";
   ['location_name','address','address_line2','city','state','country'].forEach(f => {
@@ -1369,11 +1404,196 @@ async function saveClub() {
   if (photoData && photoData.value) {
     body.photo_url = photoData.value === '__remove__' ? '' : photoData.value;
   }
-  body.school_type = document.getElementById("f-school_club").checked
+  body.school_type = document.getElementById("f-school_club")?.checked
     ? (document.getElementById("f-school_type").value || "")
     : "";
+  return body;
+}
 
-  // Auto-geocode if the club has no coordinates yet
+// What still stands between this club and submission. Mirrors
+// missingForSubmission() in _lib/club-fields.js; the server stays authoritative.
+const SUBMIT_REQUIREMENTS = [
+  "A club name",
+  "A description of at least 25 characters",
+  "One way for people to contact your club",
+];
+
+function missingForSubmission(body) {
+  const missing = [];
+  if (!body.name || !body.name.trim()) missing.push(SUBMIT_REQUIREMENTS[0]);
+  const desc = (body.description || "").trim();
+  if (desc.length < 25) missing.push(SUBMIT_REQUIREMENTS[1]);
+  const CONTACT = ["website","contact","phone","instagram","facebook","tiktok","community_group"];
+  if (!CONTACT.some(f => (body[f] || "").trim())) missing.push(SUBMIT_REQUIREMENTS[2]);
+  return missing;
+}
+
+// An already-published club gets an explicit save button. Autosave still runs,
+// but "your edit is saved, trust us" with nothing to press is not good enough
+// for a listing that is live in the directory.
+async function saveNow() {
+  const btn = document.getElementById("save-now-btn");
+  const err = document.getElementById("saved-error");
+  const msg = document.getElementById("saved-msg");
+  err.classList.remove("visible"); msg.classList.remove("visible");
+
+  if (!validateAllSocials()) {
+    err.textContent = "Fix the social link errors above before saving.";
+    err.classList.add("visible");
+    return;
+  }
+
+  btn.disabled = true; btn.textContent = "Saving...";
+  clearTimeout(_autosaveTimer);
+  const before = _autosaveFails;
+  await autosave();
+  btn.disabled = false; btn.textContent = "Save changes";
+
+  if (_autosaveFails > before || _dirty) {
+    err.textContent = "Couldn't save. Check your connection and try again.";
+    err.classList.add("visible");
+    return;
+  }
+  msg.classList.add("visible");
+  setTimeout(() => msg.classList.remove("visible"), 3000);
+}
+
+function renderSubmitBlock() {
+  const saved = document.getElementById("saved-card");
+  if (saved) saved.style.display = _isDraft ? "none" : "";
+
+  const card = document.getElementById("submit-card");
+  if (!card) return;
+  if (!_isDraft) { card.style.display = "none"; return; }
+  card.style.display = "";
+
+  const missing = missingForSubmission(collectBody());
+  document.getElementById("submit-checklist").innerHTML = SUBMIT_REQUIREMENTS.map(label => {
+    const ok = !missing.includes(label);
+    return `<li class="${ok ? 'done' : 'todo'}"><span class="mark">${ok ? '✓' : '!'}</span><span>${esc2(label)}</span></li>`;
+  }).join("");
+
+  const ready = missing.length === 0;
+  card.classList.toggle("ready", ready);
+  document.getElementById("submit-btn").disabled = !ready;
+  document.getElementById("submit-sub").textContent = ready
+    ? "Everything here saves as you type. Submitting sends your listing to us for review. Once it's approved it goes live in the directory."
+    : "Everything here saves as you type, so you can come back any time. These are the last things needed before you can submit.";
+}
+
+let _sentLogo = null;
+let _sentPhoto = null;
+
+async function autosave() {
+  if (_autosaveInFlight) { _autosavePending = true; return; }
+  const body = collectBody();
+  // The server won't create a row without a name, so don't bother asking.
+  if (!body.name || !body.name.trim()) { setAutosaveStatus("", ""); return; }
+
+  // Images are base64 data URIs and a photo runs to several hundred KB. Only
+  // send them when they actually changed, or every keystroke re-uploads them.
+  const logo = body.logo_url, photo = body.photo_url;
+  if (logo !== undefined && logo === _sentLogo) delete body.logo_url;
+  if (photo !== undefined && photo === _sentPhoto) delete body.photo_url;
+
+  _autosaveInFlight = true;
+  setAutosaveStatus("saving", "Saving...");
+  try {
+    const res = await fetch("/api/club/autosave", {
+      method: "POST", credentials: "include",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body)
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || "save failed");
+
+    if (data.club) {
+      _currentClub = data.club;
+      _isDraft = !data.club.submitted_at;
+    }
+    _dirty = false;
+    _autosaveFails = 0;
+    if (logo !== undefined) _sentLogo = logo;
+    if (photo !== undefined) _sentPhoto = photo;
+    setAutosaveStatus("saved", "Saved");
+    const hint = document.getElementById("slug-hint");
+    if (hint && data.slug_warning) hint.textContent = data.slug_warning;
+  } catch (err) {
+    _autosaveFails++;
+    setAutosaveStatus("failed", _autosaveFails < 3
+      ? "Couldn't save, retrying..."
+      : "Not saving. Check your connection and keep this tab open.");
+    if (_autosaveFails < 3) setTimeout(autosave, 4000);
+  } finally {
+    _autosaveInFlight = false;
+    renderSubmitBlock();
+    if (_autosavePending) { _autosavePending = false; autosave(); }
+  }
+}
+
+function scheduleAutosave() {
+  _dirty = true;
+  clearTimeout(_autosaveTimer);
+  _autosaveTimer = setTimeout(autosave, 1000);
+  renderSubmitBlock();
+}
+
+function flushAutosave() {
+  if (!_dirty || _autosaveInFlight) return;
+  clearTimeout(_autosaveTimer);
+  autosave();
+}
+
+let _autosaveWired = false;
+
+function wireAutosave() {
+  const tab = document.getElementById("tab-club");
+  if (!tab) return;
+  // showDashboard has two call sites and will gain a bfcache pageshow retry
+  // when that hardening is ported over. Binding twice would double every save.
+  if (_autosaveWired) { renderSubmitBlock(); return; }
+  _autosaveWired = true;
+  const onEdit = e => {
+    if (e.target.matches("input, textarea, select")) scheduleAutosave();
+  };
+  tab.addEventListener("input", onEdit);
+  tab.addEventListener("change", onEdit);
+  tab.addEventListener("blur", flushAutosave, true);
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "hidden") flushAutosave();
+  });
+  // Last line of defence. Autosave normally lands long before this fires.
+  window.addEventListener("beforeunload", e => {
+    if (!_dirty) return;
+    e.preventDefault();
+    e.returnValue = "";
+  });
+  renderSubmitBlock();
+}
+
+// --- Submission ------------------------------------------------------------
+
+async function submitClub() {
+  const err = document.getElementById("save-error");
+  const msg = document.getElementById("save-msg");
+  err.classList.remove("visible"); msg.classList.remove("visible");
+
+  if (!validateAllSocials()) {
+    err.textContent = "Fix the social link errors above before submitting.";
+    err.classList.add("visible");
+    return;
+  }
+
+  // Get the last keystroke onto the server before submitting.
+  clearTimeout(_autosaveTimer);
+  if (_dirty) await autosave();
+
+  const btn = document.getElementById("submit-btn");
+  btn.disabled = true; btn.textContent = "Submitting...";
+
+  const body = collectBody();
+
+  // Autosave deliberately skips geocoding, so submission is where it happens.
   if (!_currentClub?.lat && !_currentClub?.lng) {
     const q = [body.address, body.city, body.state, body.country].filter(Boolean).join(', ');
     if (q) {
@@ -1382,40 +1602,56 @@ async function saveClub() {
     }
   }
 
-  const wasNew = _isNewClub;
-  const res = await fetch("/api/club/update", {
-    method: "POST", credentials: "include",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(body)
-  });
-  const data = await res.json();
-  btn.disabled = false; btn.textContent = "Save Changes";
-  if (!res.ok) { err.textContent = data.error; err.classList.add("visible"); return; }
+  let res, data;
+  try {
+    res = await fetch("/api/club/update", {
+      method: "POST", credentials: "include",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body)
+    });
+    data = await res.json();
+  } catch {
+    btn.disabled = false; btn.textContent = "Submit club";
+    err.textContent = "Couldn't reach the server. Your listing is saved, try again in a moment.";
+    err.classList.add("visible");
+    return;
+  }
+
+  btn.disabled = false; btn.textContent = "Submit club";
+
+  if (!res.ok) {
+    err.textContent = data.error;
+    err.classList.add("visible");
+    return;
+  }
 
   if (data.club) _currentClub = data.club;
-  _isNewClub = false;
+  _isDraft = false;
+  _dirty = false;
+  setAutosaveStatus("saved", "Saved");
+  renderSubmitBlock();
 
-  if (wasNew) {
-    // Show approval pending banner immediately after first submission
-    const banner = document.createElement('div');
-    banner.className = 'approval-pending-banner';
-    banner.id = 'submission-banner';
-    banner.innerHTML = `
+  if (data.first_submission) {
+    const badge = document.getElementById('approval-badge');
+    badge.innerHTML = `<span class="status-badge pending"><span class="status-dot"></span>Pending approval — not yet visible on directory</span>`;
+    if (!document.getElementById('submission-banner')) {
+      const banner = document.createElement('div');
+      banner.className = 'approval-pending-banner';
+      banner.id = 'submission-banner';
+      banner.innerHTML = `
       <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 14.5v-9l6 4.5-6 4.5z"/></svg>
       <div class="approval-pending-banner-text">
         <strong>Club submitted for approval!</strong>
         Your club has been sent to our team for review. You'll be notified once it's approved and visible on the directory.
       </div>`;
-    const badge = document.getElementById('approval-badge');
-    badge.innerHTML = `<span class="status-badge pending"><span class="status-dot"></span>Pending approval — not yet visible on directory</span>`;
-    const tabClub = document.getElementById('tab-club');
-    tabClub.insertBefore(banner, tabClub.firstChild);
+      const tabClub = document.getElementById('tab-club');
+      tabClub.insertBefore(banner, tabClub.firstChild);
+    }
   } else {
     msg.classList.add("visible");
     setTimeout(() => msg.classList.remove("visible"), 3000);
   }
 }
-
 async function setVisibility(visible) {
   const toggle = document.getElementById("visibility-toggle");
   const sub = document.getElementById("visibility-sub");
@@ -1714,8 +1950,8 @@ if ('serviceWorker' in navigator) {
 
 init();
 
-// A bfcache restore resumes the page without re-running scripts; retry the
-// auth check if it was stranded mid-flight by navigating away.
+// A page restored from bfcache can carry a login screen whose auth check never
+// settled. Retry once on restore; wireAutosave is idempotent so this is safe.
 window.addEventListener('pageshow', e => {
   if (e.persisted && !authResolved) init();
 });

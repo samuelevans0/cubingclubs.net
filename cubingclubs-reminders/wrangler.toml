@@ -1,0 +1,33 @@
+# Submission reminder cron for cubingclubs.net.
+#
+# This is a separate deployable because Cloudflare Pages Functions have no
+# scheduled() handler — putting [triggers] in the Pages wrangler.toml is
+# silently ignored, not an error. Binding D1 directly here avoids the
+# HMAC-signed pinger pattern, since there is no publicly reachable endpoint.
+#
+# Deploying this needs a Workers-scoped API token; the Pages deploy token
+# cannot create Workers.
+#
+# Secrets required before a real deploy:
+#   wrangler secret put RESEND_API_KEY
+
+name = "cubingclubs-reminders"
+main = "worker.js"
+compatibility_date = "2026-08-01"
+
+[triggers]
+crons = ["0 15 * * *"]
+
+[vars]
+APP_URL = "https://cubingclubs.net"
+# Safety cap per run. Also keeps a bad query from turning into a mass mailing.
+MAX_SENDS_PER_RUN = "200"
+# Not a secret — it appears in the header of every email we send. Must be set
+# explicitly: _lib/email.js falls back to noreply@globalcubing.com, and that
+# domain has no DNS at all, so an unset value means every send fails.
+EMAIL_FROM = "CubingClubs.net <verify@auth.cubingclubs.net>"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "globalcubing"
+database_id = "8a80f346-3d33-4210-aed9-59b693df59e9"

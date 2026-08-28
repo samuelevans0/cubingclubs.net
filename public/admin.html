@@ -766,8 +766,14 @@ async function loadAll() {
   renderUsers();
 }
 
+// A draft is saved but never submitted for review. It has approved = 0 and no
+// denial_message, so without this check it looks exactly like a real pending
+// request — it would sit in the review queue and light up the app badge.
+function isDraft(club) { return !!club.is_draft || !club.submitted_at; }
+function awaitingReview(club) { return !isDraft(club) && !club.approved && !club.denial_message; }
+
 function renderStats() {
-  const pending = allClubs.filter(c => !c.approved && !c.denial_message).length;
+  const pending = allClubs.filter(awaitingReview).length;
   document.getElementById("stat-total").textContent = allClubs.length;
   document.getElementById("stat-pending").textContent = pending;
   const badge = document.getElementById("pending-badge");
@@ -778,6 +784,7 @@ function renderStats() {
 }
 
 function clubStatusPill(club) {
+  if (isDraft(club)) return `<span class="status-pill" style="background:var(--border);color:var(--text-3);">Draft — never submitted</span>`;
   if (!club.approved && club.denial_message) return `<span class="status-pill" style="background:var(--danger-light);color:var(--danger);">Denied</span>`;
   if (!club.approved) return `<span class="status-pill pending">Pending</span>`;
   if (!club.visible) return `<span class="status-pill hidden">Hidden</span>`;
@@ -785,7 +792,7 @@ function clubStatusPill(club) {
 }
 
 function renderRequests() {
-  const pending = allClubs.filter(c => !c.approved && !c.denial_message);
+  const pending = allClubs.filter(awaitingReview);
   const el = document.getElementById("requests-list");
   if (pending.length === 0) {
     el.innerHTML = `<div class="empty-state">No pending requests — all caught up!</div>`;

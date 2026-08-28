@@ -8,7 +8,7 @@ export async function onRequestGet({ request, env }) {
   if (!session || !session.is_admin) return json({ error: 'Unauthorized' }, 403);
 
   const hasKey = !!env.RESEND_API_KEY;
-  const from = env.EMAIL_FROM || 'CubingClubs.net <noreply@globalcubing.com>';
+  const from = env.EMAIL_FROM || '(not configured)';
 
   if (!hasKey) {
     return json({ error: 'RESEND_API_KEY is not set or empty', hasKey, from });

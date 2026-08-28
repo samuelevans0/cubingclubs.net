@@ -1,35 +1,19 @@
 // functions/api/club/update.js
-// POST /api/club/update — create or update the logged-in user's club
+// POST /api/club/update — SUBMIT the logged-in user's club for review.
+//
+// This is the submission path. Everything it enforces is a rule about what a
+// club must look like to appear in the directory. Work-in-progress is saved by
+// /api/club/autosave, which enforces none of it — so a rejection here never
+// costs the user their typing.
 
 import { getSession, json, cors } from "../../_lib/auth.js";
 import { notifyAdmins } from "../../_lib/webpush.js";
 import { normaliseLocationFields } from "../../_lib/location.js";
-import { validateClubName, validateSlug, normaliseSlug, generateSlug } from "../../_lib/club-identity.js";
-
-const ALLOWED_FIELDS = [
-  "name", "slug", "meeting_place_name", "address", "address_line2", "city", "state", "country", "lat", "lng",
-  "postal_code", "school_type",
-  "website", "description", "logo_url", "photo_url", "contact",
-  "youtube", "instagram", "tiktok", "facebook", "community_group", "phone",
-  "def_time", "def_end_time", "def_location_name", "def_address", "def_address_line2", "def_city", "def_state", "def_country"
-];
-
-const SOCIAL_DOMAINS = {
-  youtube:   ["youtube.com", "youtu.be"],
-  instagram: ["instagram.com"],
-  tiktok:    ["tiktok.com"],
-  facebook:  ["facebook.com"],
-};
-
-function validateSocials(body) {
-  for (const [field, domains] of Object.entries(SOCIAL_DOMAINS)) {
-    const val = body[field];
-    if (!val) continue;
-    const ok = domains.some(d => val.includes(d));
-    if (!ok) return `${field} URL must be a ${domains[0]} link`;
-  }
-  return null;
-}
+import { validateClubName, validateSlug, normaliseSlug, generateSlug, isSlugTaken } from "../../_lib/club-identity.js";
+import {
+  ALLOWED_FIELDS, LIMITS, checkLimits, validateSocials, hasContact,
+  MIN_DESCRIPTION, CONTACT_ERROR,
+} from "../../_lib/club-fields.js";
 
 async function geocode(body) {
   try {
@@ -59,27 +43,14 @@ export async function onRequestPost({ request, env, waitUntil }) {
   try { body = await request.json(); }
   catch { return json({ error: "Invalid JSON" }, 400); }
 
-  if (!session.email_verified) return json({ error: "Please verify your email address before saving your club." }, 403);
+  if (!session.email_verified) {
+    return json({ error: "Please verify your email address before submitting your club. Your changes are saved." }, 403);
+  }
 
   if (!body.name) return json({ error: "Club name is required" }, 400);
 
-  // Field length caps — prevent oversized payloads from bloating D1
-  const LIMITS = {
-    name: 120, slug: 60, meeting_place_name: 200,
-    address: 200, address_line2: 200, city: 100, state: 100,
-    country: 100, postal_code: 20, school_type: 50,
-    website: 500, description: 5000, logo_url: 500, photo_url: 500,
-    contact: 200, youtube: 500, instagram: 500, tiktok: 500,
-    facebook: 500, community_group: 500, phone: 30,
-    def_time: 10, def_end_time: 10, def_location_name: 200,
-    def_address: 200, def_address_line2: 200,
-    def_city: 100, def_state: 100, def_country: 100,
-  };
-  for (const [field, max] of Object.entries(LIMITS)) {
-    if (typeof body[field] === 'string' && body[field].length > max) {
-      return json({ error: `${field} exceeds maximum length of ${max} characters` }, 400);
-    }
-  }
+  const limitErr = checkLimits(body);
+  if (limitErr) return json({ error: limitErr }, 400);
 
   // Before geocoding and before the write, so the coordinates and the stored
   // text are derived from the same normalised location.
@@ -88,10 +59,11 @@ export async function onRequestPost({ request, env, waitUntil }) {
   const socialErr = validateSocials(body);
   if (socialErr) return json({ error: socialErr }, 400);
 
-  const hasContact = body.contact || body.phone || body.instagram || body.facebook || body.tiktok;
-  if (!hasContact) return json({ error: "Please provide at least one way to contact your club (email, phone, Instagram, Facebook, or TikTok)." }, 400);
+  if (!hasContact(body)) return json({ error: CONTACT_ERROR }, 400);
 
-  if (!body.description || body.description.trim().length < 25) return json({ error: "Description must be at least 25 characters." }, 400);
+  if (!body.description || body.description.trim().length < MIN_DESCRIPTION) {
+    return json({ error: `Description must be at least ${MIN_DESCRIPTION} characters.` }, 400);
+  }
 
   // The name becomes the page's <title> and <h1>, so an email or a pasted link
   // here is visible in Google's results and cannot be repaired later without
@@ -101,16 +73,19 @@ export async function onRequestPost({ request, env, waitUntil }) {
     if (nameErr) return json({ error: nameErr }, 400);
   }
 
+  // Read before the slug check: the uniqueness test excludes this club by its
+  // own id, not by user_id (see isSlugTaken).
+  const existing = await env.DB.prepare(
+    "SELECT id, submitted_at FROM clubs WHERE user_id = ?"
+  ).bind(session.user_id).first();
+
   // Validate + uniqueness-check slug
   if (body.slug !== undefined) {
     body.slug = normaliseSlug(body.slug);
     const slugErr = validateSlug(body.slug);
     if (slugErr) return json({ error: slugErr }, 400);
-    if (body.slug) {
-      const existingSlug = await env.DB.prepare(
-        'SELECT id FROM clubs WHERE slug = ? AND user_id != ?'
-      ).bind(body.slug, session.user_id).first();
-      if (existingSlug) return json({ error: 'That profile URL is already taken.' }, 409);
+    if (await isSlugTaken(env.DB, body.slug, existing?.id ?? null)) {
+      return json({ error: 'That profile URL is already taken.' }, 409);
     }
   }
 
@@ -122,9 +97,10 @@ export async function onRequestPost({ request, env, waitUntil }) {
     }
   }
 
-  const existing = await env.DB.prepare(
-    "SELECT id FROM clubs WHERE user_id = ?"
-  ).bind(session.user_id).first();
+  // Admins are notified on the draft -> submitted transition, not on row
+  // insert: since autosave landed, the row usually exists long before the user
+  // submits, and editing an already-submitted club must not re-notify.
+  const isFirstSubmission = !existing || !existing.submitted_at;
 
   if (existing) {
     const updates = [];
@@ -135,6 +111,7 @@ export async function onRequestPost({ request, env, waitUntil }) {
         values.push(body[field]);
       }
     }
+    if (isFirstSubmission) updates.push("submitted_at = datetime('now')");
     updates.push("updated_at = datetime('now')");
     values.push(session.user_id);
     await env.DB.prepare(
@@ -143,24 +120,29 @@ export async function onRequestPost({ request, env, waitUntil }) {
   } else {
     const autoSlug = body.slug || await generateSlug(body.name, env.DB);
     await env.DB.prepare(
-      `INSERT INTO clubs (user_id, name, slug, meeting_place_name, address, address_line2, city, state, country, postal_code, school_type, lat, lng,
-        website, description, logo_url, contact,
-        youtube, instagram, tiktok, facebook, community_group, phone, approved)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)`
+      `INSERT INTO clubs (user_id, name, slug, meeting_place_name, address, address_line2, city, state, country,
+        postal_code, school_type, lat, lng, website, description, logo_url, photo_url, contact,
+        youtube, instagram, tiktok, facebook, community_group, phone,
+        def_time, def_end_time, def_location_name, def_address, def_address_line2, def_city, def_state, def_country,
+        approved, submitted_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, datetime('now'))`
     ).bind(
       session.user_id,
-      body.name || "", autoSlug, body.meeting_place_name || "", body.address || "", body.address_line2 || "",
-      body.city || "", body.state || "", body.country || "",
+      body.name || "", autoSlug, body.meeting_place_name || "",
+      body.address || "", body.address_line2 || "", body.city || "", body.state || "", body.country || "",
       body.postal_code || "", body.school_type || "",
-      body.lat || null, body.lng || null,
-      body.website || "", body.description || "",
-      body.logo_url || "", body.contact || "",
-      body.youtube || "", body.instagram || "",
-      body.tiktok || "", body.facebook || "",
-      body.community_group || "", body.phone || ""
+      body.lat ?? null, body.lng ?? null,
+      body.website || "", body.description || "", body.logo_url || "", body.photo_url || "", body.contact || "",
+      body.youtube || "", body.instagram || "", body.tiktok || "", body.facebook || "",
+      body.community_group || "", body.phone || "",
+      body.def_time || "", body.def_end_time || "", body.def_location_name || "",
+      body.def_address || "", body.def_address_line2 || "",
+      body.def_city || "", body.def_state || "", body.def_country || ""
     ).run();
+  }
 
-    // Notify admins — use waitUntil so the Worker doesn't terminate early
+  if (isFirstSubmission) {
+    // waitUntil so the Worker doesn't terminate before the notification lands
     waitUntil(notifyAdmins({
       title: "New Club Submission",
       body: `${body.name} submitted by ${session.email}`
@@ -171,7 +153,7 @@ export async function onRequestPost({ request, env, waitUntil }) {
     "SELECT * FROM clubs WHERE user_id = ?"
   ).bind(session.user_id).first();
 
-  return json({ ok: true, club });
+  return json({ ok: true, club, submitted: true, first_submission: isFirstSubmission });
 }
 
 export async function onRequestOptions() {
