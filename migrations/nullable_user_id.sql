@@ -1,6 +1,5 @@
 -- Migration: make clubs.user_id nullable and non-unique so admins can create ownerless clubs.
 -- SQLite doesn't support ALTER COLUMN, so we recreate the table.
--- Run with: npx wrangler d1 execute DB --remote --file=migrations/nullable_user_id.sql
 
 PRAGMA foreign_keys=OFF;
 

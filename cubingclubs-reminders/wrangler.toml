@@ -1,18 +1,6 @@
 # Submission reminder cron for cubingclubs.net.
 #
-# This is a separate deployable because Cloudflare Pages Functions have no
-# scheduled() handler — putting [triggers] in the Pages wrangler.toml is
-# silently ignored, not an error. Binding D1 directly here avoids the
-# HMAC-signed pinger pattern, since there is no publicly reachable endpoint.
-#
-# Deploying this needs a Workers-scoped API token; the Pages deploy token
-# cannot create Workers.
-#
-# Secrets required before a real deploy:
-#   wrangler secret put RESEND_API_KEY
-
-# Live cubingclubs.net reminder settings. For a fork, replace the worker name,
-# APP_URL, EMAIL_FROM and the D1 database name and id with your own.
+# Pages Functions cannot run scheduled tasks, so this Worker reads D1 directly.
 name = "cubingclubs-reminders"
 main = "worker.js"
 compatibility_date = "2026-08-01"

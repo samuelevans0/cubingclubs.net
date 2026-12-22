@@ -1,7 +1,5 @@
 -- Migration: club draft state + submission reminder tracking.
 --
--- Run against production:
---   npx wrangler d1 execute globalcubing --remote --file=migrations/add_draft_state.sql
 -- Take a d1 export first. Both backfills below are load-bearing.
 --
 -- A club is a DRAFT iff submitted_at = ''. Drafts are never public: every

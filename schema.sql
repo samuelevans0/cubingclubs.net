@@ -1,6 +1,4 @@
--- Current schema for a new database. Run with:
---   wrangler d1 execute cubingclubs --remote --file=schema.sql
--- For an existing database, apply the files in migrations/ instead.
+-- Database schema for local development.
 
 CREATE TABLE IF NOT EXISTS users (
   id          INTEGER PRIMARY KEY AUTOINCREMENT,

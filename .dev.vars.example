@@ -1,12 +1,10 @@
 # Copy this file to .dev.vars for local development. Git ignores .dev.vars.
-# Set production values in your Cloudflare Pages project settings. Keep
-# secrets out of the repository.
+# Keep secrets out of the repository.
 
 # Public URL used in email links. Local default:
 APP_URL=http://localhost:8788
 
-# These Turnstile test keys always pass. Use your own site key and secret
-# for a real deployment.
+# Local testing only. These Turnstile keys always pass.
 TURNSTILE_SITEKEY=1x00000000000000000000AA
 TURNSTILE_SECRET=1x0000000000000000000000000000000AA
 
