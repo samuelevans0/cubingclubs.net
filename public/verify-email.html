@@ -3,18 +3,18 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Verify Email — CubingClubs.net</title>
+<title>Verify Email | CubingClubs.net</title>
 <link rel="manifest" href="/manifest.json" />
 <meta name="theme-color" content="#1A56DB" />
 <link rel="icon" href="/logo.png" type="image/png" />
 <link rel="apple-touch-icon" href="/logo.png" />
-<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet" />
+<link href="/fonts/fonts.css" rel="stylesheet" />
 <style>
   *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
   :root {
     --brand: #1A56DB; --brand-dark: #1240A8; --brand-light: #EBF1FD;
     --bg: #F6F7F9; --surface: #FFFFFF; --border: #E4E7EC;
-    --text: #111827; --text-2: #4B5563; --text-3: #9CA3AF;
+    --text: #111827; --text-2: #4B5563; --text-3: #6B7280;
     --success: #16A34A; --success-light: #DCFCE7;
     --danger: #DC2626; --danger-light: #FEE2E2;
     --radius: 10px; --header-h: 68px;
@@ -36,6 +36,11 @@
   .btn:hover { background: var(--brand-dark); }
   @keyframes spin { to { transform: rotate(360deg); } }
   .spinner { width: 32px; height: 32px; border: 3px solid var(--border); border-top-color: var(--brand); border-radius: 50%; animation: spin 0.8s linear infinite; }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+  }
+  /* Very narrow screens and 200% zoom: let the header wrap instead of cutting off. */
+  @media (max-width: 300px) { header { flex-wrap: wrap; height: auto; min-height: var(--header-h); padding-block: 0.5rem; row-gap: 0.25rem; } }
 </style>
 </head>
 <body>
@@ -101,7 +106,7 @@ function showError(msg) {
 verify();
 </script>
 <footer style="background:var(--surface);border-top:1px solid var(--border);padding:0.75rem 2rem;font-size:12px;color:var(--text-3);">
-  &copy; 2026 CubingClubs.net &mdash; <a href="/privacy-policy" style="color:var(--brand);text-decoration:none;">Privacy Policy</a>
+  &copy; 2026 CubingClubs.net · <a href="/privacy-policy" style="color:var(--brand);text-decoration:underline;">Privacy policy</a>
 </footer>
 </body>
 </html>

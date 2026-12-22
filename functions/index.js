@@ -41,7 +41,7 @@ function clubCard(club) {
             ${loc ? `<div class="club-location">${esc(loc)}</div>` : ''}
           </div>
         </div>
-        ${club.slug ? `<a class="club-more-info" href="/${esc(club.slug)}">More information →</a>` : ''}
+        ${club.slug ? `<a class="club-more-info" href="/${esc(club.slug)}">More information <svg aria-hidden="true" width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px"><path d="M3 8h10M9 4l4 4-4 4"/></svg></a>` : ''}
       </div>`;
 }
 
@@ -61,7 +61,7 @@ function injectRegions(html, clubs) {
       <div class="region-strip-links">
         ${links}
       </div>
-      <a class="region-strip-all" href="/clubs">All locations →</a>
+      <a class="region-strip-all" href="/clubs">All locations <svg aria-hidden="true" width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px"><path d="M3 8h10M9 4l4 4-4 4"/></svg></a>
     </section>`;
 
   const start = html.indexOf('<!--SSR:REGIONS-->');

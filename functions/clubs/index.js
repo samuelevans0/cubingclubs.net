@@ -10,7 +10,7 @@ const BASE = 'https://cubingclubs.net';
 function regionLink(region) {
   const n = region.clubs.length;
   return `<a class="region-link" href="/clubs/${esc(region.slug)}">
-        <span>${esc(region.name)}</span>
+        <span>${esc(region.kind === 'state' && region.country && region.country !== region.name ? `${region.name}, ${region.country}` : region.name)}</span>
         <span class="region-count">${n} club${n === 1 ? '' : 's'}</span>
       </a>`;
 }
@@ -21,7 +21,7 @@ export async function onRequestGet({ request, env }) {
   const countries = regions.filter(r => r.kind === 'country');
   const states = regions.filter(r => r.kind === 'state');
 
-  const title = 'Cubing Clubs by Location | CubingClubs.net';
+  const title = 'Cubing clubs by location | CubingClubs.net';
   const description =
     `Browse speedcubing and Rubik's Cube clubs by country and region. ` +
     `${clubs.length} clubs listed across ${countries.length} countries.`;
@@ -51,7 +51,7 @@ export async function onRequestGet({ request, env }) {
 
   const body = `<nav class="crumbs" aria-label="Breadcrumb"><a href="/">Cubing clubs</a> › By location</nav>
   <h1 class="page-title">Cubing clubs by location</h1>
-  <p class="page-intro">Every country and region with a club in the directory. ${clubs.length} clubs are listed across ${countries.length} countries so far, and the map on the <a href="/" style="color:var(--brand);">main directory</a> shows all of them at once.</p>
+  <p class="page-intro">Every country and region with a club in the directory. ${clubs.length} clubs are listed across ${countries.length} countries so far, and each one is on the map in the <a href="/" style="color:var(--brand);">main directory</a>.</p>
 
   <div class="region-group-title">By country</div>
   <div class="region-grid">
@@ -70,7 +70,7 @@ export async function onRequestGet({ request, env }) {
   );
   let html = await asset.text();
 
-  html = html.replace('<title>Cubing Clubs by Location — CubingClubs.net</title>', head);
+  html = html.replace('<title>Cubing clubs by location | CubingClubs.net</title>', head);
 
   const start = html.indexOf('<!--SSR:REGION-->');
   const end = html.indexOf('<!--/SSR:REGION-->');

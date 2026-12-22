@@ -1,6 +1,7 @@
 // functions/api/auth/change-password.js
 // POST /api/auth/change-password (authenticated) — { current_password, new_password }
-import { getSession, verifyPassword, hashPassword, json, cors } from '../../_lib/auth.js';
+import { getSession, sessionToken, verifyPassword, hashPassword, json, cors } from '../../_lib/auth.js';
+import { claimPasswordCheck, clearPasswordCheck, PASSWORD_CHECK_BLOCKED } from '../../_lib/rate-limit.js';
 
 export async function onRequestPost({ request, env }) {
   const session = await getSession(request, env.DB);
@@ -18,14 +19,22 @@ export async function onRequestPost({ request, env }) {
     'SELECT id, password_hash FROM users WHERE id = ?'
   ).bind(session.user_id).first();
 
+  if (!(await claimPasswordCheck(env.DB, session.user_id))) return json({ error: PASSWORD_CHECK_BLOCKED }, 429);
   if (!user || !(await verifyPassword(current_password, user.password_hash))) {
     return json({ error: 'Current password is incorrect' }, 401);
   }
+  await clearPasswordCheck(env.DB, session.user_id);
 
   const hash = await hashPassword(new_password);
   await env.DB.prepare(
     'UPDATE users SET password_hash = ? WHERE id = ?'
   ).bind(hash, user.id).run();
+
+  // Sign out every other session: a password change is how someone recovers
+  // from a stolen session, so those must stop working. This one stays.
+  await env.DB.prepare(
+    'DELETE FROM sessions WHERE user_id = ? AND token != ?'
+  ).bind(user.id, sessionToken(request) || '').run();
 
   return json({ ok: true });
 }

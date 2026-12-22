@@ -3,19 +3,19 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Page not found — CubingClubs.net</title>
+<title>Page not found | CubingClubs.net</title>
 <meta name="robots" content="noindex" />
 <link rel="manifest" href="/manifest.json" />
 <meta name="theme-color" content="#1A56DB" />
 <link rel="icon" href="/logo.png" type="image/png" />
 <link rel="apple-touch-icon" href="/logo.png" />
-<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet" />
+<link href="/fonts/fonts.css" rel="stylesheet" />
 <style>
   *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
   :root {
     --brand: #1A56DB; --brand-dark: #1240A8; --brand-light: #EBF1FD;
     --bg: #F6F7F9; --surface: #FFFFFF; --border: #E4E7EC;
-    --text: #111827; --text-2: #4B5563; --text-3: #9CA3AF;
+    --text: #111827; --text-2: #4B5563; --text-3: #6B7280;
     --radius: 10px; --header-h: 68px;
   }
   html, body { min-height: 100%; font-family: 'DM Sans', sans-serif; background: var(--bg); color: var(--text); }
@@ -32,7 +32,6 @@
 
   main { flex: 1; display: flex; align-items: center; justify-content: center; padding: 3rem 1.5rem; }
   .box { max-width: 460px; text-align: center; }
-  .code { font-family: 'Space Grotesk', sans-serif; font-size: 13px; font-weight: 700; letter-spacing: 0.12em; color: var(--text-3); text-transform: uppercase; margin-bottom: 0.75rem; }
   h1 { font-family: 'Space Grotesk', sans-serif; font-size: 26px; font-weight: 700; letter-spacing: -0.3px; margin-bottom: 0.6rem; }
   p { font-size: 15px; line-height: 1.7; color: var(--text-2); margin-bottom: 1.75rem; }
   .actions { display: flex; flex-wrap: wrap; gap: 0.6rem; justify-content: center; }
@@ -55,6 +54,11 @@
     footer { padding: 0.65rem 1rem; font-size: 12px; }
   }
   @media (max-width: 400px) { .logo-text { display: none; } }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+  }
+  /* Very narrow screens and 200% zoom: let the header wrap instead of cutting off. */
+  @media (max-width: 300px) { header { flex-wrap: wrap; height: auto; min-height: var(--header-h); padding-block: 0.5rem; row-gap: 0.25rem; } }
 </style>
 </head>
 <body>
@@ -68,19 +72,16 @@
 
 <main>
   <div class="box">
-    <div class="code">Error 404</div>
-    <h1>We could not find that page</h1>
-    <p>The club may have been removed, or the link may be wrong. The directory and the location pages are both good places to pick the trail back up.</p>
+    <h1>Page not found</h1>
+    <p>That club may have been removed, or the link may have a typo.</p>
     <div class="actions">
       <a class="btn btn-primary" href="/">Browse all clubs</a>
-      <a class="btn" href="/clubs">Clubs by location</a>
-      <a class="btn" href="/signup">Add your club</a>
     </div>
   </div>
 </main>
 
 <footer>
-  <span>&copy; 2026 <a href="/">CubingClubs.net</a> &mdash; <a href="/privacy-policy">Privacy Policy</a></span>
+  <span>&copy; 2026 <a href="/">CubingClubs.net</a> · <a href="/privacy-policy">Privacy policy</a></span>
 </footer>
 
 </body>

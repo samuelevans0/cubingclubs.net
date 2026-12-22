@@ -39,15 +39,20 @@ export function generateToken() {
   return Array.from(arr).map(b => b.toString(16).padStart(2, '0')).join('');
 }
 
-export async function getSession(request, DB) {
+export function sessionToken(request) {
   const cookie = request.headers.get('Cookie') || '';
   const match = cookie.match(/session=([a-f0-9]+)/);
-  if (!match) return null;
+  return match ? match[1] : null;
+}
+
+export async function getSession(request, DB) {
+  const token = sessionToken(request);
+  if (!token) return null;
   const session = await DB.prepare(
     `SELECT s.user_id, u.email, u.is_admin, u.email_verified
      FROM sessions s JOIN users u ON u.id = s.user_id
      WHERE s.token = ? AND s.expires_at > datetime('now')`
-  ).bind(match[1]).first();
+  ).bind(token).first();
   return session || null;
 }
 

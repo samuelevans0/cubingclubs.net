@@ -16,12 +16,13 @@
 //
 // (v2 also stopped caching the HTML shell so navigations always come fresh from
 // the network; that's kept.)
-const CACHE = 'cubingclubs-v3';
+const CACHE = 'cubingclubs-v4';
+const OFFLINE = '/offline';
 
-self.addEventListener('install', () => {
-  // Nothing to precache — the page shell must always come fresh from the
-  // network. Take over as soon as possible.
-  self.skipWaiting();
+self.addEventListener('install', e => {
+  // Only the offline notice is precached; real pages always come fresh from
+  // the network. Take over as soon as possible.
+  e.waitUntil(caches.open(CACHE).then(c => c.add(OFFLINE)).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', e => {
@@ -47,9 +48,12 @@ self.addEventListener('fetch', e => {
 
   if (url.pathname.startsWith('/api/')) return;
 
-  // HTML documents: stay out of the way entirely so every navigation comes
-  // fresh from the network and no one is pinned to an old page shell.
-  if (req.mode === 'navigate') return;
+  // HTML documents always come fresh from the network, so no one is pinned to
+  // an old page shell. Only when the network fails is the offline notice shown.
+  if (req.mode === 'navigate') {
+    e.respondWith(fetch(req).catch(() => caches.match(OFFLINE)));
+    return;
+  }
 
   // Our own static assets (JS, CSS, images, fonts): cache-first for speed,
   // refreshed in the background when the network has a newer copy.

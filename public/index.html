@@ -3,17 +3,17 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>CubingClubs.net — Find Speedcubing &amp; Rubik's Cube Clubs Near You</title>
+<title>CubingClubs.net | Find Speedcubing &amp; Rubik's Cube Clubs Near You</title>
 <meta name="description" content="Find speedcubing and Rubik's Cube clubs near you. Browse clubs worldwide, discover meeting times, and connect with your local cubing community." />
 <link rel="canonical" href="https://cubingclubs.net/" />
 <meta property="og:type" content="website" />
-<meta property="og:title" content="CubingClubs.net — Find Speedcubing &amp; Rubik's Cube Clubs Near You" />
+<meta property="og:title" content="CubingClubs.net | Find Speedcubing &amp; Rubik's Cube Clubs Near You" />
 <meta property="og:description" content="Find speedcubing and Rubik's Cube clubs near you. Browse clubs worldwide, discover meeting times, and connect with your local cubing community." />
 <meta property="og:url" content="https://cubingclubs.net/" />
 <meta property="og:image" content="https://cubingclubs.net/logo.png" />
 <meta property="og:site_name" content="CubingClubs.net" />
 <meta name="twitter:card" content="summary_large_image" />
-<meta name="twitter:title" content="CubingClubs.net — Find Speedcubing &amp; Rubik's Cube Clubs Near You" />
+<meta name="twitter:title" content="CubingClubs.net | Find Speedcubing &amp; Rubik's Cube Clubs Near You" />
 <meta name="twitter:description" content="Find speedcubing and Rubik's Cube clubs near you. Browse clubs worldwide, discover meeting times, and connect with your local cubing community." />
 <meta name="twitter:image" content="https://cubingclubs.net/logo.png" />
 <script type="application/ld+json">
@@ -38,13 +38,13 @@
 <link rel="apple-touch-icon" href="/logo.png" />
 <link rel="stylesheet" href="/leaflet/leaflet.css" />
 <script src="/leaflet/leaflet.js"></script>
-<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet" />
+<link href="/fonts/fonts.css" rel="stylesheet" />
 <style>
   *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
   :root {
     --brand: #1A56DB; --brand-dark: #1240A8; --brand-light: #EBF1FD;
     --accent: #F97316; --bg: #F6F7F9; --surface: #FFFFFF;
-    --border: #E4E7EC; --text: #111827; --text-2: #4B5563; --text-3: #9CA3AF;
+    --border: #E4E7EC; --text: #111827; --text-2: #4B5563; --text-3: #6B7280;
     --radius: 10px; --header-h: 68px;
   }
   html, body { height: 100%; font-family: 'DM Sans', sans-serif; background: var(--bg); color: var(--text); }
@@ -93,6 +93,11 @@
   .panel-header h2 { font-family: 'Space Grotesk', sans-serif; font-size: 16px; font-weight: 700; color: var(--text); }
   .panel-header p { font-size: 13px; color: var(--text-3); margin-top: 3px; }
   .club-list { overflow-y: auto; flex: 1; padding: 0.5rem 0; }
+  .list-empty { padding: 2rem 1rem; text-align: center; color: var(--text-2); font-size: 13px; }
+  .list-empty p { margin: 0 0 0.75rem; }
+  .list-empty-btn { font: inherit; font-weight: 600; color: var(--brand-dark); background: var(--brand-light); border: none; border-radius: 6px; padding: 0.45rem 0.9rem; cursor: pointer; }
+  .list-empty-btn:focus-visible { outline: 2px solid var(--brand-dark); outline-offset: 2px; }
+  .load-notice { margin: 0.5rem 0.75rem 0; padding: 0.5rem 0.75rem; border-radius: 6px; background: var(--brand-light); color: var(--brand-dark); font-size: 12px; }
   .club-list::-webkit-scrollbar { width: 4px; }
   .club-list::-webkit-scrollbar-track { background: transparent; }
   .club-list::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
@@ -117,7 +122,7 @@
   .club-more-info { display: inline-block; font-size: 12px; font-weight: 600; color: var(--brand); text-decoration: none; margin-top: 8px; }
   .club-more-info:hover { text-decoration: underline; }
 
-  .school-badge { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 600; color: #6D28D9; background: #EDE9FE; border-radius: 100px; padding: 2px 8px; margin-top: 2px; width: fit-content; }
+  .school-badge { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 600; color: var(--brand-dark); background: var(--brand-light); border-radius: 100px; padding: 2px 8px; margin-top: 2px; width: fit-content; }
 
   .club-contact-row { display: flex; flex-direction: column; gap: 3px; margin-bottom: 8px; }
   .club-contact-link { font-size: 12px; color: var(--text-2); text-decoration: none; display: inline-flex; align-items: center; gap: 4px; transition: color 0.12s; }
@@ -166,8 +171,7 @@
   .region-strip-all:hover { text-decoration: underline; }
 
   footer { background: var(--surface); border-top: 1px solid var(--border); padding: 0.85rem 2rem; font-size: 13px; color: var(--text-3); display: flex; align-items: center; gap: 1rem; }
-  footer a { color: var(--brand); text-decoration: none; }
-  footer a:hover { text-decoration: underline; }
+  footer a { color: var(--brand); text-decoration: underline; }
   .footer-right { margin-left: auto; display: flex; align-items: center; gap: 10px; }
   .footer-social { color: var(--text-3); display: flex; align-items: center; transition: color 0.15s; }
   .footer-social:hover { text-decoration: none !important; }
@@ -193,7 +197,7 @@
 
     .hero { padding: 1.1rem 1rem; }
     .hero h1 { font-size: clamp(18px, 5vw, 22px); }
-    .hero p { display: none; }
+    .hero p { font-size: 14px; }
     .hero-stats { margin-top: 0.5rem; gap: 1rem; }
     .stat-num { font-size: 15px; }
     .stat-label { font-size: 12px; }
@@ -222,6 +226,11 @@
   /* SKELETON */
   @keyframes sk-shimmer{0%{background-position:-600px 0}100%{background-position:600px 0}}
   .sk{background:linear-gradient(90deg,#E4E7EC 25%,#F6F7F9 50%,#E4E7EC 75%);background-size:1200px 100%;animation:sk-shimmer 1.4s linear infinite;border-radius:4px}
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+  }
+  /* Very narrow screens and 200% zoom: let the header wrap instead of cutting off. */
+  @media (max-width: 300px) { header { flex-wrap: wrap; height: auto; min-height: var(--header-h); padding-block: 0.5rem; row-gap: 0.25rem; } }
 </style>
 </head>
 <body>
@@ -234,16 +243,16 @@
   <nav id="main-nav">
     <a href="/" class="active">Clubs</a>
     <div class="nav-divider"></div>
-    <a href="/dashboard" class="header-cta-outline">Log In</a>
-    <a href="/signup" class="header-cta">Sign Up</a>
+    <a href="/dashboard" class="header-cta-outline">Log in</a>
+    <a href="/signup" class="header-cta">Sign up</a>
   </nav>
 </header>
 
 <main>
 <div class="hero">
   <div class="hero-inner">
-    <h1>Find a Cubing Club Near You</h1>
-    <p>Browse speedcubing clubs worldwide. Connect with local communities, attend meetings, and compete.</p>
+    <h1>Find a cubing club near you</h1>
+    <p>Speedcubing clubs from around the world in one place. Find one near you, see where it meets, and bring a cube.</p>
     <div class="hero-stats">
       <div class="stat"><span class="stat-num" id="total-clubs"><span class="sk" style="display:inline-block;width:36px;height:.85em;vertical-align:middle;border-radius:3px;"></span></span><span class="stat-label">clubs listed</span></div>
       <div class="stat" id="countries-stat"><span class="stat-num" id="total-countries"><span class="sk" style="display:inline-block;width:28px;height:.85em;vertical-align:middle;border-radius:3px;"></span></span><span class="stat-label">countries</span></div>
@@ -260,15 +269,14 @@
     <button class="toggle-btn active" id="toggle-map" onclick="setView('map')">Map</button>
     <button class="toggle-btn" id="toggle-list" onclick="setView('list')">List</button>
   </div>
-  <span class="result-count"><strong id="shown-count">—</strong> clubs shown</span>
+  <span class="result-count"><strong id="shown-count">…</strong> clubs shown</span>
 </div>
 
 <div class="main">
   <div id="map"></div>
   <aside class="club-list-panel">
     <div class="panel-header">
-      <h2>Clubs Directory</h2>
-      <p>Click a club to highlight it on the map</p>
+      <h2>Clubs directory</h2>
     </div>
     <div class="club-list" id="club-list">
       <!--SSR:CLUBS--><!-- functions/index.js swaps the skeletons below for the
@@ -293,7 +301,7 @@
 </main>
 
 <footer>
-  <span>&copy; 2026 CubingClubs.net &mdash; <a href="/privacy-policy">Privacy Policy</a></span>
+  <span>&copy; 2026 CubingClubs.net · <a href="/privacy-policy">Privacy policy</a></span>
   <div class="footer-right">
     <a href="mailto:cubingclubs@gmail.com" title="Email us" class="footer-social email">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M20 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z"/></svg>
@@ -312,9 +320,9 @@
   </div>
 </footer>
 
-<div id="report-modal-index" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.45);z-index:2000;align-items:center;justify-content:center;padding:1rem;" onclick="if(event.target===this)this.style.display='none'">
+<div id="report-modal-index" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.45);z-index:2000;align-items:center;justify-content:center;padding:1rem;">
   <div style="background:var(--surface);border-radius:12px;max-width:420px;width:100%;padding:1.75rem;box-shadow:0 20px 60px rgba(0,0,0,0.2);position:relative;">
-    <button onclick="document.getElementById('report-modal-index').style.display='none'" style="position:absolute;top:1rem;right:1rem;background:none;border:none;font-size:20px;color:var(--text-3);cursor:pointer;line-height:1;">✕</button>
+    <button aria-label="Close" onclick="document.getElementById('report-modal-index').style.display='none'" style="position:absolute;top:1rem;right:1rem;background:none;border:none;font-size:20px;color:var(--text-3);cursor:pointer;line-height:1;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
     <div style="font-family:'Space Grotesk',sans-serif;font-size:17px;font-weight:700;margin-bottom:0.75rem;">Notice an issue?</div>
     <p style="font-size:14px;color:var(--text-2);line-height:1.6;">Report it to us at <a href="mailto:cubingclubs@gmail.com" style="color:var(--brand);font-weight:600;">cubingclubs@gmail.com</a></p>
   </div>
@@ -336,20 +344,27 @@ const SVGS = {
 function socialIcons(club) {
   const links = [];
   if (club.website) links.push({ cls: "website", svg: SVGS.globe, href: ensureHttp(club.website), title: "Website" });
-  if (club.youtube) links.push({ cls: "youtube", svg: SVGS.youtube, href: club.youtube, title: "YouTube" });
-  if (club.instagram) links.push({ cls: "instagram", svg: SVGS.instagram, href: club.instagram, title: "Instagram" });
-  if (club.tiktok) links.push({ cls: "tiktok", svg: SVGS.tiktok, href: club.tiktok, title: "TikTok" });
-  if (club.facebook) links.push({ cls: "facebook", svg: SVGS.facebook, href: club.facebook, title: "Facebook" });
+  if (club.youtube) links.push({ cls: "youtube", svg: SVGS.youtube, href: ensureHttp(club.youtube), title: "YouTube" });
+  if (club.instagram) links.push({ cls: "instagram", svg: SVGS.instagram, href: ensureHttp(club.instagram), title: "Instagram" });
+  if (club.tiktok) links.push({ cls: "tiktok", svg: SVGS.tiktok, href: ensureHttp(club.tiktok), title: "TikTok" });
+  if (club.facebook) links.push({ cls: "facebook", svg: SVGS.facebook, href: ensureHttp(club.facebook), title: "Facebook" });
   if (club.community_group) links.push({ cls: "community", svg: SVGS.community, href: ensureHttp(club.community_group), title: "Community" });
   if (!links.length) return "";
   return `<div class="social-icons">${links.map(l =>
-    `<a class="social-icon ${l.cls}" href="${esc(l.href)}" target="_blank" rel="noopener" title="${esc(l.title)}" onclick="event.stopPropagation()">${l.svg}</a>`
+    `<a class="social-icon ${esc(l.cls)}" href="${esc(l.href)}" target="_blank" rel="noopener" title="${esc(l.title)}" onclick="event.stopPropagation()">${l.svg}</a>`
   ).join("")}</div>`;
 }
 
+// Only ever produce an http(s) link. Anything without a scheme gets https://,
+// and anything that does not parse as a web address becomes "#", so a stored
+// javascript: or data: value can never become a live link.
 function ensureHttp(url) {
-  if (!url) return "#";
-  return /^https?:\/\//.test(url) ? url : "https://" + url;
+  const s = String(url || "").trim();
+  if (!s) return "#";
+  try {
+    const u = new URL(/^https?:\/\//i.test(s) ? s : "https://" + s);
+    return (u.protocol === "https:" || u.protocol === "http:") && u.hostname.includes(".") ? u.href : "#";
+  } catch { return "#"; }
 }
 
 function locationStr(club) {
@@ -373,7 +388,7 @@ const SCHOOL_LABELS = { public:"Public School", k12:"K-12", elementary:"Elementa
 function schoolBadge(club) {
   if (!club.school_type) return "";
   const label = SCHOOL_LABELS[club.school_type] || club.school_type;
-  return `<span class="school-badge">🎓 ${esc(label)}</span>`;
+  return `<span class="school-badge">${esc(label)}</span>`;
 }
 
 function popupHtml(club) {
@@ -384,10 +399,10 @@ function popupHtml(club) {
 
   const socials = [];
   if (club.website) socials.push(`<a class="social-icon website" href="${esc(ensureHttp(club.website))}" target="_blank" rel="noopener" title="Website">${SVGS.globe}</a>`);
-  if (club.youtube) socials.push(`<a class="social-icon youtube" href="${esc(club.youtube)}" target="_blank" rel="noopener" title="YouTube">${SVGS.youtube}</a>`);
-  if (club.instagram) socials.push(`<a class="social-icon instagram" href="${esc(club.instagram)}" target="_blank" rel="noopener" title="Instagram">${SVGS.instagram}</a>`);
-  if (club.tiktok) socials.push(`<a class="social-icon tiktok" href="${esc(club.tiktok)}" target="_blank" rel="noopener" title="TikTok">${SVGS.tiktok}</a>`);
-  if (club.facebook) socials.push(`<a class="social-icon facebook" href="${esc(club.facebook)}" target="_blank" rel="noopener" title="Facebook">${SVGS.facebook}</a>`);
+  if (club.youtube) socials.push(`<a class="social-icon youtube" href="${esc(ensureHttp(club.youtube))}" target="_blank" rel="noopener" title="YouTube">${SVGS.youtube}</a>`);
+  if (club.instagram) socials.push(`<a class="social-icon instagram" href="${esc(ensureHttp(club.instagram))}" target="_blank" rel="noopener" title="Instagram">${SVGS.instagram}</a>`);
+  if (club.tiktok) socials.push(`<a class="social-icon tiktok" href="${esc(ensureHttp(club.tiktok))}" target="_blank" rel="noopener" title="TikTok">${SVGS.tiktok}</a>`);
+  if (club.facebook) socials.push(`<a class="social-icon facebook" href="${esc(ensureHttp(club.facebook))}" target="_blank" rel="noopener" title="Facebook">${SVGS.facebook}</a>`);
   if (club.community_group) socials.push(`<a class="social-icon community" href="${esc(ensureHttp(club.community_group))}" target="_blank" rel="noopener" title="Community">${SVGS.community}</a>`);
 
   const contactRows = [];
@@ -407,13 +422,17 @@ function popupHtml(club) {
     ${contactRows.length ? `<div class="popup-contact">${contactRows.join("")}</div>` : ""}
     ${socials.length ? `<div class="popup-socials">${socials.join("")}</div>` : ""}
     ${nextMeetingLine(club)}
-    ${club.slug ? `<a class="popup-website" href="/${esc(club.slug)}">More information →</a>` : ""}
+    ${club.slug ? `<a class="popup-website" href="/${esc(club.slug)}">More information <svg aria-hidden="true" width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px"><path d="M3 8h10M9 4l4 4-4 4"/></svg></a>` : ""}
   </div>`;
 }
 
 let _skipNextMapClick = false;
 
+const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const map = L.map('map', {
+  fadeAnimation: !reduceMotion,
+  zoomAnimation: !reduceMotion,
+  markerZoomAnimation: !reduceMotion,
   scrollWheelZoom: true,
   zoomControl: true,
   minZoom: 2,
@@ -495,7 +514,7 @@ function setActive(id) {
   if (markers[id]) { markers[id].setIcon(makeIcon(true)); markers[id].openPopup(); }
   document.querySelectorAll('.club-card').forEach(el => el.classList.toggle('active', +el.dataset.id === id));
   const el = document.querySelector(`.club-card[data-id="${id}"]`);
-  if (el) el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  if (el) el.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'nearest' });
 }
 
 function getVisible() {
@@ -554,7 +573,7 @@ function renderList() {
     card.innerHTML = `
       <div class="accent-dot"></div>
       <div class="club-card-top">
-        ${logoEl(club)}
+        ${logoEl(club) /* source-scan: ok, logoEl escapes its fields */}
         <div class="club-info">
           <div class="club-name">${esc(club.name)}</div>
           ${club.meeting_place_name ? `<div class="club-location" style="color:var(--text-2);">${esc(club.meeting_place_name)}</div>` : ""}
@@ -568,14 +587,15 @@ function renderList() {
         ${club.phone ? `<a class="club-contact-link" href="tel:${esc(club.phone)}" onclick="event.stopPropagation()"><svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M6.62 10.79c1.44 2.83 3.76 5.14 6.59 6.59l2.2-2.2c.27-.27.67-.36 1.02-.24 1.12.37 2.33.57 3.57.57.55 0 1 .45 1 1V20c0 .55-.45 1-1 1-9.39 0-17-7.61-17-17 0-.55.45-1 1-1h3.5c.55 0 1 .45 1 1 0 1.25.2 2.45.57 3.57.11.35.03.74-.25 1.02l-2.2 2.2z"/></svg>${esc(club.phone)}</a>` : ""}
       </div>` : ""}
       ${icons}
-      ${club.slug ? `<a class="club-more-info" href="/${esc(club.slug)}" onclick="event.stopPropagation()">More information →</a>` : ""}
+      ${club.slug ? `<a class="club-more-info" href="/${esc(club.slug)}" onclick="event.stopPropagation()">More information <svg aria-hidden="true" width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px"><path d="M3 8h10M9 4l4 4-4 4"/></svg></a>` : ""}
     `;
     card.addEventListener('click', () => {
       setActive(club.id);
-      if (club.lat && club.lng) map.setView([club.lat, club.lng], 12, { animate: true });
+      if (club.lat && club.lng) map.setView([club.lat, club.lng], 12, { animate: !reduceMotion });
     });
     list.appendChild(card);
   });
+  if (!visible.length && searchTerm) list.appendChild(noMatches(searchTerm));
 
   clubs.forEach(c => {
     const m = markers[c.id];
@@ -593,7 +613,8 @@ function loadClubs(data) {
 
   data.forEach(club => {
     if (!club.lat || !club.lng) return;
-    const marker = L.marker([club.lat, club.lng], { icon: makeIcon(false) }).addTo(map);
+    const marker = L.marker([club.lat, club.lng], { icon: makeIcon(false), title: club.name }).addTo(map);
+    marker.getElement()?.setAttribute('aria-label', club.name);
     marker.bindPopup(popupHtml(club), { maxWidth: 280, closeButton: false });
     marker.on('click', () => { _skipNextMapClick = true; setActive(club.id); });
     markers[club.id] = marker;
@@ -604,6 +625,39 @@ function loadClubs(data) {
   document.getElementById('total-countries').textContent = countries.size;
   document.getElementById('countries-stat').style.display = countries.size <= 1 ? 'none' : '';
   renderList();
+}
+
+function noMatches(term) {
+  const box = document.createElement('div');
+  box.className = 'list-empty';
+  box.innerHTML = `<p>No clubs match "${esc(term)}".</p><button type="button" class="list-empty-btn">Clear search</button>`;
+  box.querySelector('button').addEventListener('click', () => {
+    const input = document.getElementById('search-input');
+    input.value = '';
+    searchTerm = '';
+    renderList();
+    input.focus();
+  });
+  return box;
+}
+
+// When /api/clubs fails, the server-rendered cards are still real clubs with
+// working links; keep them and say the map is missing instead of wiping them.
+function showLoadFailure() {
+  const list = document.getElementById('club-list');
+  const real = list.querySelectorAll('.club-card:not([aria-hidden])').length;
+  if (!real) {
+    list.innerHTML = '<div class="list-empty"><p>Could not load clubs. Please refresh the page.</p></div>';
+    return;
+  }
+  document.getElementById('shown-count').textContent = real;
+  if (document.getElementById('load-notice')) return;
+  const note = document.createElement('div');
+  note.id = 'load-notice';
+  note.className = 'load-notice';
+  note.setAttribute('role', 'status');
+  note.textContent = "The map and search couldn't load. Refresh to try again.";
+  list.before(note);
 }
 
 document.getElementById('search-input').addEventListener('input', e => {
@@ -626,14 +680,14 @@ async function initNav() {
         nav.innerHTML = `
           <a href="/" class="active">Clubs</a>
           <div class="nav-divider"></div>
-          <a href="/admin" class="header-cta-outline">Admin Dashboard</a>
-          <a href="#" class="header-cta" onclick="event.preventDefault();navLogout()">Log Out</a>`;
+          <a href="/admin" class="header-cta-outline">Admin dashboard</a>
+          <a href="#" class="header-cta" onclick="event.preventDefault();navLogout()">Log out</a>`;
       } else {
         nav.innerHTML = `
           <a href="/" class="active">Clubs</a>
           <div class="nav-divider"></div>
-          <a href="/dashboard" class="header-cta-outline">My Club</a>
-          <a href="#" class="header-cta" onclick="event.preventDefault();navLogout()">Log Out</a>`;
+          <a href="/dashboard" class="header-cta-outline">My club</a>
+          <a href="#" class="header-cta" onclick="event.preventDefault();navLogout()">Log out</a>`;
       }
       return;
     }
@@ -642,8 +696,8 @@ async function initNav() {
   nav.innerHTML = `
     <a href="/" class="active">Clubs</a>
     <div class="nav-divider"></div>
-    <a href="/dashboard" class="header-cta-outline">Log In</a>
-    <a href="/signup" class="header-cta">Sign Up</a>`;
+    <a href="/dashboard" class="header-cta-outline">Log in</a>
+    <a href="/signup" class="header-cta">Sign up</a>`;
 }
 
 async function navLogout() {
@@ -690,7 +744,7 @@ function loadData() {
     // A load stranded by bfcache can reject long after a pageshow retry has
     // already rendered; never let that stale failure wipe a populated list.
     if (clubsLoaded) return;
-    document.getElementById('club-list').innerHTML = '<div style="padding:2rem;text-align:center;color:#9CA3AF;font-size:13px;">Could not load clubs. Please refresh the page.</div>';
+    showLoadFailure();
   });
 }
 
@@ -705,6 +759,14 @@ window.addEventListener('pageshow', e => {
   if (!clubsLoaded) loadData();
   initNav();
 });
+</script>
+<script>
+// Backdrop click and Escape close the report dialog; its Close button covers keyboards.
+(() => {
+  const m = document.getElementById('report-modal-index');
+  m.addEventListener('click', e => { if (e.target === m) m.style.display = 'none'; });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') m.style.display = 'none'; });
+})();
 </script>
 </body>
 </html>

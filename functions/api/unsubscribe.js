@@ -45,22 +45,29 @@ export async function onRequestGet({ request }) {
 }
 
 export async function onRequestPost({ request, env }) {
-  let token = "";
+  // One-click unsubscribe from a mail app (RFC 8058) posts to the link itself,
+  // so the token arrives in the query string.
+  let token = new URL(request.url).searchParams.get("token") || "";
   const ct = request.headers.get("Content-Type") || "";
-  if (ct.includes("application/json")) {
+  if (!token && ct.includes("application/json")) {
     try { token = (await request.json()).token || ""; } catch {}
-  } else {
+  } else if (!token) {
     try { token = (await request.formData()).get("token") || ""; } catch {}
   }
 
-  if (typeof token !== "string" || !/^[a-f0-9]{64}$/.test(token)) {
-    // Same response as an unknown token: never reveal which tokens are real.
-    return page(`<h1>You're unsubscribed</h1><p>You won't get any more reminders about your club listing.</p><p><a href="/">Back to CubingClubs.net</a></p>`);
+  // Tokens are 256-bit random, so saying a link is unknown reveals nothing
+  // guessable. Claiming success for a bad link would leave people still
+  // getting reminders after being told they would not.
+  const valid = typeof token === "string" && /^[a-f0-9]{64}$/.test(token);
+  const res = valid
+    ? await env.DB.prepare("UPDATE users SET reminders_opted_out = 1 WHERE unsubscribe_token = ?").bind(token).run()
+    : null;
+  if (!res || !res.meta || !res.meta.changes) {
+    return page(`
+    <h1>This link didn't work</h1>
+    <p>We couldn't match this unsubscribe link to an account, so nothing changed. Use the link in your most recent reminder, or email <a href="mailto:cubingclubs@gmail.com">cubingclubs@gmail.com</a> and we'll stop them for you.</p>
+  `);
   }
-
-  await env.DB.prepare(
-    "UPDATE users SET reminders_opted_out = 1 WHERE unsubscribe_token = ?"
-  ).bind(token).run();
 
   return page(`
     <h1>You're unsubscribed</h1>

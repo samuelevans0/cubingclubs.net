@@ -2,7 +2,7 @@
 // POST /api/admin/user/change-email — admin changes any user's email
 // Body: { user_id, new_email }
 
-import { getSession, json, cors } from '../../../_lib/auth.js';
+import { getSession, sessionToken, json, cors } from '../../../_lib/auth.js';
 
 export async function onRequestPost({ request, env }) {
   const session = await getSession(request, env.DB);
@@ -28,6 +28,11 @@ export async function onRequestPost({ request, env }) {
   await env.DB.prepare(
     'UPDATE users SET email = ?, email_verified = 1, pending_email = NULL, email_change_token = NULL WHERE id = ?'
   ).bind(normalized, user_id).run();
+
+  // Sign the user out everywhere (keeping the admin's own session if they
+  // changed their own address).
+  await env.DB.prepare('DELETE FROM sessions WHERE user_id = ? AND token != ?')
+    .bind(user_id, sessionToken(request) || '').run();
 
   return json({ ok: true, email: normalized });
 }

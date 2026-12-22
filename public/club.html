@@ -3,17 +3,17 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Club — CubingClubs.net</title>
+<title>Club | CubingClubs.net</title>
 <link rel="manifest" href="/manifest.json" />
 <meta name="theme-color" content="#1A56DB" />
 <link rel="icon" href="/logo.png" type="image/png" />
-<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet" />
+<link href="/fonts/fonts.css" rel="stylesheet" />
 <style>
   *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
   :root {
     --brand: #1A56DB; --brand-dark: #1240A8; --brand-light: #EBF1FD;
     --bg: #F6F7F9; --surface: #FFFFFF; --border: #E4E7EC;
-    --text: #111827; --text-2: #4B5563; --text-3: #9CA3AF;
+    --text: #111827; --text-2: #4B5563; --text-3: #6B7280;
     --success: #16A34A; --radius: 10px;
   }
   html, body { min-height: 100%; font-family: 'DM Sans', sans-serif; background: var(--bg); color: var(--text); }
@@ -47,7 +47,7 @@
   .profile-location { font-size: 14px; color: var(--text-3); display: flex; align-items: center;
     gap: 4px; justify-content: center; }
   .school-badge { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 600;
-    color: #6D28D9; background: #EDE9FE; border-radius: 100px; padding: 3px 10px; margin-top: 8px; }
+    color: var(--brand-dark); background: var(--brand-light); border-radius: 100px; padding: 3px 10px; margin-top: 8px; }
 
   /* Social icons */
   .social-row { display: flex; justify-content: center; gap: 14px; flex-wrap: wrap; margin: 1.5rem 0; }
@@ -134,6 +134,8 @@
 
   /* Club photo */
   .club-photo-section { margin-bottom: 2rem; }
+  .club-photo-btn { display: block; width: 100%; padding: 0; border: 0; background: none; cursor: zoom-in; border-radius: 12px; }
+  .club-photo-btn:focus-visible { outline: 3px solid var(--brand); outline-offset: 3px; }
   .club-photo-thumb {
     width: 100%; max-height: 260px; object-fit: cover; border-radius: 14px;
     border: 1px solid var(--border); cursor: pointer; display: block;
@@ -166,6 +168,11 @@
   .report-btn:hover { color: #DC2626; border-color: #DC2626; background: transparent; }
 
   #loading { text-align: center; padding: 4rem 2rem; color: var(--text-3); font-size: 14px; }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+  }
+  /* Very narrow screens and 200% zoom: let the header wrap instead of cutting off. */
+  @media (max-width: 300px) { header { flex-wrap: wrap; height: auto; min-height: var(--header-h); padding-block: 0.5rem; row-gap: 0.25rem; } }
 </style>
 </head>
 <body>
@@ -175,7 +182,7 @@
     <img src="/logo.png" alt="CubingClubs.net" />
     <span class="logo-text">CubingClubs<span>.net</span></span>
   </a>
-  <a class="back-link" href="/">← All Clubs</a>
+  <a class="back-link" href="/"><svg aria-hidden="true" width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px"><path d="M13 8H3M7 4L3 8l4 4"/></svg> All Clubs</a>
 </header>
 
 <main>
@@ -184,7 +191,7 @@
 </main>
 
 <footer>
-  <span style="font-size:12px;color:var(--text-3);">&copy; 2026 <a href="/">CubingClubs.net</a> &mdash; <a href="/privacy-policy" style="color:var(--brand);text-decoration:none;">Privacy Policy</a></span>
+  <span style="font-size:12px;color:var(--text-3);">&copy; 2026 <a href="/">CubingClubs.net</a> · <a href="/privacy-policy" style="color:var(--brand);text-decoration:underline;">Privacy policy</a></span>
   <div class="footer-socials">
     <a href="mailto:cubingclubs@gmail.com" title="Email us" class="footer-social-icon email">
       <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor"><path d="M20 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z"/></svg>
@@ -204,17 +211,17 @@
 </footer>
 
 <!-- Report modal -->
-<div id="report-modal-club" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.45);z-index:1001;align-items:center;justify-content:center;padding:1rem;" onclick="if(event.target===this)this.style.display='none'">
+<div id="report-modal-club" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.45);z-index:1001;align-items:center;justify-content:center;padding:1rem;">
   <div style="background:var(--surface);border-radius:12px;max-width:420px;width:100%;padding:1.75rem;box-shadow:0 20px 60px rgba(0,0,0,0.2);position:relative;">
-    <button aria-label="Close" onclick="document.getElementById('report-modal-club').style.display='none'" style="position:absolute;top:1rem;right:1rem;background:none;border:none;font-size:20px;color:var(--text-3);cursor:pointer;line-height:1;">✕</button>
+    <button aria-label="Close" onclick="document.getElementById('report-modal-club').style.display='none'" style="position:absolute;top:1rem;right:1rem;background:none;border:none;font-size:20px;color:var(--text-3);cursor:pointer;line-height:1;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
     <div style="font-family:'Space Grotesk',sans-serif;font-size:17px;font-weight:700;margin-bottom:0.75rem;">Notice an issue?</div>
     <p style="font-size:14px;color:var(--text-2);line-height:1.6;">Report it to us at <a href="mailto:cubingclubs@gmail.com" style="color:var(--brand);font-weight:600;">cubingclubs@gmail.com</a></p>
   </div>
 </div>
 
 <!-- Photo lightbox -->
-<div class="photo-lightbox" id="club-lightbox" style="display:none;" onclick="if(event.target===this)closeLightbox()">
-  <button class="photo-lightbox-close" aria-label="Close photo" onclick="closeLightbox()">✕</button>
+<div class="photo-lightbox" id="club-lightbox" style="display:none;">
+  <button class="photo-lightbox-close" aria-label="Close photo" onclick="closeLightbox()"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
   <img id="club-lightbox-img" src="" alt="Club photo" />
 </div>
 
@@ -237,7 +244,17 @@ const DAYS = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Satur
 const DAYS_SHORT = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
 
 function esc(s) { return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;').replace(/`/g,'&#96;'); }
-function ensureHttp(url) { return /^https?:\/\//.test(url) ? url : 'https://' + url; }
+// Only ever produce an http(s) link. Anything without a scheme gets https://,
+// and anything that does not parse as a web address becomes "#", so a stored
+// javascript: or data: value can never become a live link.
+function ensureHttp(url) {
+  const s = String(url || "").trim();
+  if (!s) return "#";
+  try {
+    const u = new URL(/^https?:\/\//i.test(s) ? s : "https://" + s);
+    return (u.protocol === "https:" || u.protocol === "http:") && u.hostname.includes(".") ? u.href : "#";
+  } catch { return "#"; }
+}
 
 function localDate(dateStr) {
   const [y, m, d] = dateStr.split('-').map(Number);
@@ -291,7 +308,7 @@ function _calParts(m, clubName) {
     compact1 = `${next.getFullYear()}${pad(next.getMonth()+1)}${pad(next.getDate())}`;
     iso1 = `${next.getFullYear()}-${pad(next.getMonth()+1)}-${pad(next.getDate())}`;
   }
-  const title = (m.meeting_type || 'Club Meeting') + (clubName ? ` — ${clubName}` : '');
+  const title = (m.meeting_type || 'Club Meeting') + (clubName ? `: ${clubName}` : '');
   const location = [m.location_name, m.address, m.address_line2, m.city, m.state, m.country].filter(Boolean).join(', ');
   return { compact0, compact1, iso0, iso1, allDay, title, location, notes: m.notes || '' };
 }
@@ -386,7 +403,7 @@ function meetingCard(m, clubName) {
   const locationParts = [m.address, m.address_line2, m.city, m.state, m.country].filter(Boolean);
   const locationStr = locationParts.join(', ');
   const typeLabel = m.meeting_type || 'Club Meeting';
-  const id = m.id ?? (m.date + (m.time || ''));
+  const id = String(m.id ?? (m.date + (m.time || '')));
   _calMeetings.set(id, { m, clubName });
 
   return `
@@ -405,7 +422,7 @@ function meetingCard(m, clubName) {
         </div>
         ${rel ? `<div class="meeting-countdown ${relClass}">${rel.charAt(0).toUpperCase() + rel.slice(1)}</div>` : ''}
         <div class="cal-wrap">
-          <button class="add-to-cal-btn" onclick="isMobile() ? downloadICS(${JSON.stringify(id)}) : toggleCalDropdown(${JSON.stringify(id)}, event)">
+          <button class="add-to-cal-btn" data-cal-id="${esc(id)}" onclick="isMobile() ? downloadICS(this.dataset.calId) : toggleCalDropdown(this.dataset.calId, event)">
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
             Add to Calendar
           </button>
@@ -420,7 +437,7 @@ function meetingCard(m, clubName) {
               <img src="https://s.yimg.com/cv/apiv2/social/images/yahoo_default_logo-1200x1200.png" alt="Yahoo Calendar"> Yahoo Calendar
             </a>
             <div class="cal-dropdown-divider"></div>
-            <button class="cal-dropdown-item" onclick="downloadICS(${JSON.stringify(id)})">
+            <button class="cal-dropdown-item" data-cal-id="${esc(id)}" onclick="downloadICS(this.dataset.calId)">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
               Other (download .ics)
             </button>
@@ -431,7 +448,7 @@ function meetingCard(m, clubName) {
 }
 
 function render({ club, meetings }) {
-  document.title = `${club.name} — CubingClubs.net`;
+  document.title = `${club.name} | CubingClubs.net`;
 
   const logoHtml = club.logo_url
     ? `<img class="profile-logo" src="${esc(club.logo_url)}" alt="${esc(club.name)}" onerror="this.outerHTML='<div class=profile-logo-placeholder>${esc((club.name||'?')[0].toUpperCase())}</div>'" />`
@@ -442,10 +459,10 @@ function render({ club, meetings }) {
 
   const socials = [];
   if (club.website) socials.push(`<a class="social-btn website" href="${esc(ensureHttp(club.website))}" target="_blank" rel="noopener" data-tip="Website">${SVGS.globe}</a>`);
-  if (club.youtube) socials.push(`<a class="social-btn youtube" href="${esc(club.youtube)}" target="_blank" rel="noopener" data-tip="YouTube">${SVGS.youtube}</a>`);
-  if (club.instagram) socials.push(`<a class="social-btn instagram" href="${esc(club.instagram)}" target="_blank" rel="noopener" data-tip="Instagram">${SVGS.instagram}</a>`);
-  if (club.tiktok) socials.push(`<a class="social-btn tiktok" href="${esc(club.tiktok)}" target="_blank" rel="noopener" data-tip="TikTok">${SVGS.tiktok}</a>`);
-  if (club.facebook) socials.push(`<a class="social-btn facebook" href="${esc(club.facebook)}" target="_blank" rel="noopener" data-tip="Facebook">${SVGS.facebook}</a>`);
+  if (club.youtube) socials.push(`<a class="social-btn youtube" href="${esc(ensureHttp(club.youtube))}" target="_blank" rel="noopener" data-tip="YouTube">${SVGS.youtube}</a>`);
+  if (club.instagram) socials.push(`<a class="social-btn instagram" href="${esc(ensureHttp(club.instagram))}" target="_blank" rel="noopener" data-tip="Instagram">${SVGS.instagram}</a>`);
+  if (club.tiktok) socials.push(`<a class="social-btn tiktok" href="${esc(ensureHttp(club.tiktok))}" target="_blank" rel="noopener" data-tip="TikTok">${SVGS.tiktok}</a>`);
+  if (club.facebook) socials.push(`<a class="social-btn facebook" href="${esc(ensureHttp(club.facebook))}" target="_blank" rel="noopener" data-tip="Facebook">${SVGS.facebook}</a>`);
   if (club.community_group) socials.push(`<a class="social-btn community" href="${esc(ensureHttp(club.community_group))}" target="_blank" rel="noopener" data-tip="Community Group">${SVGS.community}</a>`);
   if (club.contact) socials.push(`<a class="social-btn email" href="mailto:${esc(club.contact)}" data-tip="${esc(club.contact)}">${SVGS.email}</a>`);
   if (club.phone) socials.push(`<a class="social-btn phone" href="tel:${esc(club.phone)}" data-tip="${esc(club.phone)}">${SVGS.phone}</a>`);
@@ -456,27 +473,27 @@ function render({ club, meetings }) {
 
   document.getElementById('page').innerHTML = `
     <div class="profile-hero">
-      ${logoHtml}
+      ${logoHtml /* source-scan: ok, built with esc() above */}
       <h1 class="profile-name">${esc(club.name)}</h1>
       ${club.meeting_place_name ? `<div class="profile-location" style="margin-bottom:3px;">${esc(club.meeting_place_name)}</div>` : ''}
       ${loc ? `<div class="profile-location">${SVGS.pin} ${esc(loc)}</div>` : ''}
-      ${schoolLabel ? `<div><span class="school-badge">🎓 ${esc(schoolLabel)}</span></div>` : ''}
+      ${schoolLabel ? `<div><span class="school-badge">${esc(schoolLabel)}</span></div>` : ''}
     </div>
 
     ${socials.length ? `<div class="social-row">${socials.join('')}</div>` : ''}
 
     ${club.description ? `<p class="description">${esc(club.description)}</p>` : ''}
 
-    ${club.photo_url ? `<div class="club-photo-section"><img class="club-photo-thumb" src="${esc(club.photo_url)}" alt="Club photo" onclick="openLightbox(${JSON.stringify(club.photo_url).replace(/</g,'\\u003c')})" /></div>` : ''}
+    ${club.photo_url ? `<div class="club-photo-section"><button type="button" class="club-photo-btn" aria-label="Enlarge club photo" onclick="openLightbox(this.firstElementChild.src)"><img class="club-photo-thumb" src="${esc(club.photo_url)}" alt="Club photo" /></button></div>` : ''}
 
     <div style="display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap;margin-bottom:0.5rem;">
-      <h2 class="section-title" style="margin-bottom:0;">Upcoming Meetings</h2>
+      <h2 class="section-title" style="margin-bottom:0;">Upcoming meetings</h2>
       ${meetings.length ? (() => {
         const icsUrl    = club.calendar_url || ('https://cubingclubs.net/api/calendar/' + club.slug);
         const webcalUrl = icsUrl.replace(/^https?:\/\//, 'webcal://');
         const gcalCid   = encodeURIComponent(webcalUrl);
         return `<div class="cal-wrap" style="margin-top:0;">
-        <button class="add-to-cal-btn" onclick="isMobile() ? window.location.href='${esc(webcalUrl)}' : toggleCalDropdown('subscribe', event)">
+        <button class="add-to-cal-btn" data-url="${esc(webcalUrl)}" onclick="isMobile() ? window.location.href=this.dataset.url : toggleCalDropdown('subscribe', event)">
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
           Subscribe to Calendar
         </button>
@@ -488,7 +505,7 @@ function render({ club, meetings }) {
             <img src="https://res.cdn.office.net/assets/mail/pwa/v1/icons/icon-192.png" alt=""> Outlook
           </a>
           <div class="cal-dropdown-divider"></div>
-          <button class="cal-dropdown-item" onclick="copyCalUrl('${esc(icsUrl)}', this)">
+          <button class="cal-dropdown-item" data-url="${esc(icsUrl)}" onclick="copyCalUrl(this.dataset.url, this)">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
             Other (copy calendar URL)
           </button>
@@ -536,7 +553,11 @@ function closeLightbox() {
   document.getElementById('club-lightbox').style.display = 'none';
   document.body.style.overflow = '';
 }
-document.addEventListener('keydown', e => { if (e.key === 'Escape') closeLightbox(); });
+// Backdrop clicks close the overlays; the Close buttons and Escape do the same from a keyboard.
+function closeReportModal() { document.getElementById('report-modal-club').style.display = 'none'; }
+document.getElementById('club-lightbox').addEventListener('click', e => { if (e.target === e.currentTarget) closeLightbox(); });
+document.getElementById('report-modal-club').addEventListener('click', e => { if (e.target === e.currentTarget) closeReportModal(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeLightbox(); closeReportModal(); } });
 
 const slug = window.location.pathname.replace(/^\//, '').split('/')[0];
 let clubLoaded = false;
@@ -552,7 +573,7 @@ function loadClub() {
       // failure should leave that standing, not replace a good page with
       // "Club not found" — an unknown slug never gets this far, it 404s.
       if (document.getElementById('page').dataset.ssr === '1') return;
-      document.getElementById('loading').innerHTML = '<h2 style="color:#9CA3AF">Club not found.</h2><p style="margin-top:8px"><a href="/" style="color:#1A56DB">← Browse all clubs</a></p>';
+      document.getElementById('loading').innerHTML = '<h2 style="color:#6B7280">Club not found.</h2><p style="margin-top:8px"><a href="/" style="color:#1A56DB"><svg aria-hidden="true" width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px"><path d="M13 8H3M7 4L3 8l4 4"/></svg> Browse all clubs</a></p>';
     });
 }
 loadClub();

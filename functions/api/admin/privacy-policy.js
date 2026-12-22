@@ -29,9 +29,10 @@ export async function onRequestPost({ request, env }) {
   const { content } = body;
   if (typeof content !== "string") return json({ error: "content is required" }, 400);
 
-  await env.DB.prepare(
-    "INSERT OR REPLACE INTO site_settings (key, value) VALUES ('privacy_policy', ?)"
-  ).bind(content).run();
+  await env.DB.batch([
+    env.DB.prepare("INSERT OR REPLACE INTO site_settings (key, value) VALUES ('privacy_policy', ?)").bind(content),
+    env.DB.prepare("INSERT OR REPLACE INTO site_settings (key, value) VALUES ('privacy_policy_updated', date('now'))"),
+  ]);
 
   return json({ ok: true });
 }

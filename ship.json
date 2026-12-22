@@ -1,0 +1,36 @@
+{
+  "test": "node scripts/verify-ssr.mjs && node --test tests/*.test.mjs",
+  "preview": "npx wrangler@4 pages deploy public --project-name globalcubing --branch preview --commit-dirty=true",
+  "deploy": "npx wrangler@4 pages deploy public --project-name globalcubing --branch production --commit-dirty=true",
+  "url": [
+    "https://cubingclubs.net/",
+    "https://cubingclubs.net/clubs",
+    "https://cubingclubs.net/clubs/canada",
+    "https://cubingclubs.net/cubepack",
+    "https://cubingclubs.net/signup"
+  ],
+  "index": true,
+  "pages_project": "globalcubing",
+  "checks": "launch-checks.mjs",
+  "monitor": {
+    "heartbeats": [
+      {
+        "url": "https://cubingclubs.net/api/status",
+        "field": "reminder_last_run",
+        "max_age_min": 1560,
+        "ok_field": "reminder_delivered_ok"
+      }
+    ]
+  },
+  "limits": [
+    {
+      "path": "/api/auth/login",
+      "cap": 10,
+      "body": {
+        "email": "limit-probe@example.com",
+        "password": "wrong-password",
+        "turnstile_token": "probe"
+      }
+    }
+  ]
+}

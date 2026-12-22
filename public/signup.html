@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>List Your Cubing Club — CubingClubs.net</title>
+<title>List Your Cubing Club | CubingClubs.net</title>
 <meta name="description" content="Add your speedcubing club to the global CubingClubs.net directory. Create a free account, list your meeting times and location, and let local cubers find you." />
 <link rel="canonical" href="https://cubingclubs.net/signup" />
 <link rel="manifest" href="/manifest.json" />
@@ -12,14 +12,14 @@
 <meta name="apple-mobile-web-app-title" content="CubingClubs" />
 <link rel="icon" href="/logo.png" type="image/png" />
 <link rel="apple-touch-icon" href="/logo.png" />
-<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet" />
+<link href="/fonts/fonts.css" rel="stylesheet" />
 <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
 <style>
   *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
   :root {
     --brand: #1A56DB; --brand-dark: #1240A8; --brand-light: #EBF1FD;
     --bg: #F6F7F9; --surface: #FFFFFF; --border: #E4E7EC;
-    --text: #111827; --text-2: #4B5563; --text-3: #9CA3AF;
+    --text: #111827; --text-2: #4B5563; --text-3: #6B7280;
     --danger: #DC2626; --danger-light: #FEE2E2;
     --radius: 10px; --header-h: 68px;
   }
@@ -77,6 +77,11 @@
     .page { margin-top: 3rem; }
   }
   @media (max-width: 400px) { .logo-text { display: none; } }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+  }
+  /* Very narrow screens and 200% zoom: let the header wrap instead of cutting off. */
+  @media (max-width: 300px) { header { flex-wrap: wrap; height: auto; min-height: var(--header-h); padding-block: 0.5rem; row-gap: 0.25rem; } }
 </style>
 </head>
 <body>
@@ -89,8 +94,8 @@
   <nav>
     <a href="/">Clubs</a>
     <div class="nav-divider"></div>
-    <a href="/dashboard" class="header-cta-outline">Log In</a>
-    <a href="/signup" class="active header-cta">Sign Up</a>
+    <a href="/dashboard" class="header-cta-outline">Log in</a>
+    <a href="/signup" class="header-cta" aria-current="page">Sign up</a>
   </nav>
 </header>
 
@@ -112,16 +117,16 @@
       <span class="password-hint">At least 8 characters</span>
     </div>
     <div class="field">
-      <label for="confirm">Confirm Password</label>
+      <label for="confirm">Confirm password</label>
       <input type="password" id="confirm" placeholder="••••••••" autocomplete="new-password" />
     </div>
 
     <div class="cf-turnstile" data-sitekey="0x4AAAAAADkqbfSQTQ0zY-QO" data-theme="light" data-callback="onSignupTurnstileReady" data-expired-callback="onSignupTurnstileExpired"></div>
-    <button class="btn-primary" id="submit-btn" onclick="doSignup()" disabled>Create Account</button>
+    <button class="btn-primary" id="submit-btn" onclick="doSignup()" disabled>Create account</button>
     <div class="auth-switch">Already have an account? <a href="/dashboard">Log in</a></div>
   </div>
   <div class="success-card" id="success-card">
-    <h2>Check your inbox! 📬</h2>
+    <h2>Check your inbox</h2>
     <p>We sent a verification link to your email. Click it to activate your account, then go to your dashboard.</p>
   </div>
 </div>
@@ -168,7 +173,7 @@ async function doSignup() {
     body: JSON.stringify({ email, password, turnstile_token: tsToken })
   });
   const data = await res.json();
-  btn.disabled = false; btn.textContent = "Create Account";
+  btn.disabled = false; btn.textContent = "Create account";
 
   if (!res.ok) {
     errEl.textContent = data.error || "Something went wrong.";
@@ -199,7 +204,7 @@ fetch("/api/auth/me", { credentials: "include" }).then(r => {
 });
 </script>
 <footer style="background:var(--surface);border-top:1px solid var(--border);padding:0.75rem 2rem;font-size:12px;color:var(--text-3);">
-  &copy; 2026 CubingClubs.net &mdash; <a href="/privacy-policy" style="color:var(--brand);text-decoration:none;">Privacy Policy</a>
+  &copy; 2026 CubingClubs.net · <a href="/privacy-policy" style="color:var(--brand);text-decoration:underline;">Privacy policy</a>
 </footer>
 </body>
 </html>

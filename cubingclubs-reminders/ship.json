@@ -1,0 +1,15 @@
+{
+  "test": "node --check worker.js && cd .. && node --test tests/*.test.mjs",
+  "deploy": "npx wrangler@4 deploy",
+  "rollback": "npx wrangler@4 rollback -y",
+  "monitor": {
+    "heartbeats": [
+      {
+        "url": "https://cubingclubs.net/api/status",
+        "field": "reminder_last_run",
+        "max_age_min": 1560,
+        "ok_field": "reminder_delivered_ok"
+      }
+    ]
+  }
+}

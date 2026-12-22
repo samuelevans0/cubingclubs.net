@@ -3,20 +3,20 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Privacy Policy — CubingClubs.net</title>
+<title>Privacy Policy | CubingClubs.net</title>
 <meta name="description" content="Privacy Policy for CubingClubs.net" />
 <link rel="canonical" href="https://cubingclubs.net/privacy-policy" />
 <link rel="manifest" href="/manifest.json" />
 <meta name="theme-color" content="#1A56DB" />
 <link rel="icon" href="/logo.png" type="image/png" />
 <link rel="apple-touch-icon" href="/logo.png" />
-<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet" />
+<link href="/fonts/fonts.css" rel="stylesheet" />
 <style>
   *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
   :root {
     --brand: #1A56DB; --brand-dark: #1240A8; --brand-light: #EBF1FD;
     --bg: #F6F7F9; --surface: #FFFFFF; --border: #E4E7EC;
-    --text: #111827; --text-2: #4B5563; --text-3: #9CA3AF;
+    --text: #111827; --text-2: #4B5563; --text-3: #6B7280;
     --radius: 10px; --header-h: 68px;
   }
   html, body { min-height: 100%; font-family: 'DM Sans', sans-serif; background: var(--bg); color: var(--text); }
@@ -71,6 +71,11 @@
   @media (max-width: 400px) {
     .logo-text { display: none; }
   }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+  }
+  /* Very narrow screens and 200% zoom: let the header wrap instead of cutting off. */
+  @media (max-width: 300px) { header { flex-wrap: wrap; height: auto; min-height: var(--header-h); padding-block: 0.5rem; row-gap: 0.25rem; } }
 </style>
 </head>
 <body>
@@ -83,35 +88,41 @@
   <nav id="main-nav">
     <a href="/">Clubs</a>
     <div class="nav-divider"></div>
-    <a href="/dashboard" class="header-cta-outline">Log In</a>
-    <a href="/signup" class="header-cta">Sign Up</a>
+    <a href="/dashboard" class="header-cta-outline">Log in</a>
+    <a href="/signup" class="header-cta">Sign up</a>
   </nav>
 </header>
 
 <main>
 <div class="page-wrap">
-  <div class="page-title">Privacy Policy</div>
+  <div class="page-title">Privacy policy</div>
   <div class="page-updated" id="page-updated"></div>
   <div id="policy-body"><div class="policy-empty">Loading&hellip;</div></div>
 </div>
 </main>
 
 <footer>
-  <span>&copy; 2026 CubingClubs.net &mdash; <a href="/privacy-policy">Privacy Policy</a></span>
+  <span>&copy; 2026 CubingClubs.net · <a href="/privacy-policy">Privacy policy</a></span>
 </footer>
 
 <script>
 (async () => {
   try {
     const res = await fetch("/api/privacy-policy");
-    const { content } = await res.json();
+    const { content, updated } = await res.json();
     const body = document.getElementById("policy-body");
     if (!content || !content.trim()) {
       body.innerHTML = '<div class="policy-empty">No privacy policy has been published yet.</div>';
     } else {
-      body.innerHTML = `<div class="policy-content">${prepareContent(content)}</div>`;
-      document.getElementById("page-updated").textContent =
-        "Last updated: " + new Date().toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" });
+      const wrap = document.createElement("div");
+      wrap.className = "policy-content";
+      wrap.append(...prepareContent(content));
+      body.replaceChildren(wrap);
+      if (/^\d{4}-\d{2}-\d{2}$/.test(updated || "")) {
+        const [y, m, d] = updated.split("-").map(Number);
+        document.getElementById("page-updated").textContent =
+          "Last updated: " + new Date(y, m - 1, d).toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" });
+      }
     }
   } catch {
     document.getElementById("policy-body").innerHTML =
@@ -126,14 +137,14 @@ async function initNav() {
     if (res.ok) {
       const { user } = await res.json();
       if (user.is_admin) {
-        nav.innerHTML = `<a href="/">Clubs</a><div class="nav-divider"></div><a href="/admin" class="header-cta-outline">Admin Dashboard</a><a href="#" class="header-cta" onclick="event.preventDefault();navLogout()">Log Out</a>`;
+        nav.innerHTML = `<a href="/">Clubs</a><div class="nav-divider"></div><a href="/admin" class="header-cta-outline">Admin dashboard</a><a href="#" class="header-cta" onclick="event.preventDefault();navLogout()">Log out</a>`;
       } else {
-        nav.innerHTML = `<a href="/">Clubs</a><div class="nav-divider"></div><a href="/dashboard" class="header-cta-outline">My Club</a><a href="#" class="header-cta" onclick="event.preventDefault();navLogout()">Log Out</a>`;
+        nav.innerHTML = `<a href="/">Clubs</a><div class="nav-divider"></div><a href="/dashboard" class="header-cta-outline">My club</a><a href="#" class="header-cta" onclick="event.preventDefault();navLogout()">Log out</a>`;
       }
       return;
     }
   } catch {}
-  nav.innerHTML = `<a href="/">Clubs</a><div class="nav-divider"></div><a href="/dashboard" class="header-cta-outline">Log In</a><a href="/signup" class="header-cta">Sign Up</a>`;
+  nav.innerHTML = `<a href="/">Clubs</a><div class="nav-divider"></div><a href="/dashboard" class="header-cta-outline">Log in</a><a href="/signup" class="header-cta">Sign up</a>`;
 }
 async function navLogout() {
   await fetch('/api/auth/logout', { method: 'POST', credentials: 'include' });
@@ -141,14 +152,25 @@ async function navLogout() {
 }
 initNav();
 
+// The policy is admin-written HTML. Parse it inertly and keep only plain
+// content: no scripts, embeds, styles, event handlers or script URLs.
 function prepareContent(html) {
-  const bodyMatch = html.match(/<body[^>]*>([\s\S]*?)<\/body>/i);
-  if (bodyMatch) html = bodyMatch[1];
-  html = html.replace(/<style[\s\S]*?<\/style>/gi, '');
-  html = html.replace(/<script[\s\S]*?<\/script>/gi, '');
-  html = html.replace(/^\s*<h1[^>]*>[\s\S]*?<\/h1>/i, '');
-  html = html.replace(/^\s*<p[^>]*class="last-updated"[^>]*>[\s\S]*?<\/p>/i, '');
-  return html.trim();
+  const doc = new DOMParser().parseFromString(html, "text/html");
+  doc.querySelectorAll("script,style,link,meta,iframe,object,embed,form,base,svg,math,template,noscript").forEach(el => el.remove());
+  const first = doc.body.firstElementChild;
+  if (first && first.tagName === "H1") first.remove();
+  const next = doc.body.firstElementChild;
+  if (next && next.tagName === "P" && next.classList.contains("last-updated")) next.remove();
+  doc.body.querySelectorAll("*").forEach(el => {
+    for (const attr of [...el.attributes]) {
+      const name = attr.name.toLowerCase();
+      if (name.startsWith("on") || name === "style" || name === "srcdoc" ||
+          (["href", "src", "action", "formaction", "xlink:href"].includes(name) && !/^(https?:|mailto:|tel:|#|\/)/i.test(attr.value.trim()))) {
+        el.removeAttribute(attr.name);
+      }
+    }
+  });
+  return [...doc.body.childNodes];
 }
 </script>
 </body>

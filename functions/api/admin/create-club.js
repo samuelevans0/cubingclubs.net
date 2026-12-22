@@ -2,27 +2,11 @@
 // POST /api/admin/create-club — admin creates a club not tied to any user account
 // Body: { name, city, country, ...any other club fields }
 
+import { geocode } from '../../_lib/geocode.js';
 import { getSession, json, cors } from '../../_lib/auth.js';
 import { normaliseLocationFields } from '../../_lib/location.js';
-import { validateClubName, validateSlug, normaliseSlug, generateSlug, isSlugTaken } from '../../_lib/club-identity.js';
-
-async function geocode(body) {
-  try {
-    const params = new URLSearchParams({ format: 'json', limit: '1' });
-    const street = [body.address, body.address_line2].filter(Boolean).join(', ');
-    if (street)          params.set('street',     street);
-    if (body.city)       params.set('city',        body.city);
-    if (body.state)      params.set('state',       body.state);
-    if (body.postal_code)params.set('postalcode',  body.postal_code);
-    if (body.country)    params.set('country',     body.country);
-    const res = await fetch(`https://nominatim.openstreetmap.org/search?${params}`, {
-      headers: { 'User-Agent': 'CubingClubs/1.0 (cubingclubs.net)' }
-    });
-    const data = await res.json();
-    if (!data.length) return null;
-    return { lat: parseFloat(data[0].lat), lng: parseFloat(data[0].lon) };
-  } catch { return null; }
-}
+import { validateClubName, validateSlug, normaliseSlug, generateSlug, isSlugTaken, slugTaken } from '../../_lib/club-identity.js';
+import { validateSocials } from '../../_lib/club-fields.js';
 
 export async function onRequestPost({ request, env }) {
   const session = await getSession(request, env.DB);
@@ -38,6 +22,9 @@ export async function onRequestPost({ request, env }) {
   // club with an empty description got in.
   const nameErr = validateClubName(body.name);
   if (nameErr) return json({ error: nameErr }, 400);
+
+  const linkErr = validateSocials(body);
+  if (linkErr) return json({ error: linkErr }, 400);
 
   if (!body.description || body.description.trim().length < 25) {
     return json({ error: 'Description must be at least 25 characters.' }, 400);
@@ -95,7 +82,8 @@ export async function onRequestPost({ request, env }) {
     body.facebook       || '',
     body.community_group|| '',
     body.phone          || ''
-  ).run();
+  ).run().catch(slugTaken);
+  if (result.slugTaken) return json({ error: 'That profile URL is already taken.' }, 409);
 
   const club = await env.DB.prepare(
     'SELECT * FROM clubs WHERE id = ?'

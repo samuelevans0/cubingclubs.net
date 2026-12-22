@@ -118,6 +118,7 @@ export async function runReminders(env) {
       actionUrl = `${appUrl}/verify-email?token=${verifyToken}`;
     }
 
+    const unsubscribeUrl = `${appUrl}/api/unsubscribe?token=${unsubToken}`;
     const { subject, html } = submissionReminderEmail({
       audience,
       stage: nextStage,
@@ -128,11 +129,15 @@ export async function runReminders(env) {
         ? missingForSubmission({ ...row, name: row.club_name })
         : [],
       actionUrl,
-      unsubscribeUrl: `${appUrl}/api/unsubscribe?token=${unsubToken}`,
+      unsubscribeUrl,
     });
 
     try {
-      await sendEmail({ to: row.email, subject, html }, env);
+      await sendEmail({
+        to: row.email, subject, html,
+        // One-click unsubscribe (RFC 8058): mail apps POST to this URL.
+        headers: { 'List-Unsubscribe': `<${unsubscribeUrl}>`, 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click' },
+      }, env);
     } catch (err) {
       // Leave reminder_stage alone so this retries tomorrow rather than
       // silently burning a stage the user never received.
@@ -153,11 +158,33 @@ export async function runReminders(env) {
 
   const summary = { sent, skipped, failed, candidates: results.length };
   console.log("[reminders]", JSON.stringify(summary));
+  // The heartbeat proves the cron started; this records whether the sends
+  // worked. /api/status serves it and the monitor alerts when failed > 0.
+  try {
+    await env.DB.prepare(
+      "INSERT INTO site_settings (key, value) VALUES ('reminder_last_result', ?) " +
+      'ON CONFLICT(key) DO UPDATE SET value = excluded.value'
+    ).bind(JSON.stringify({ sent, failed, at: new Date().toISOString() })).run();
+  } catch (e) {
+    console.log('[reminders] result write failed', String(e && e.message));
+  }
   return summary;
 }
 
 export default {
   async scheduled(event, env, ctx) {
+    // Heartbeat, written before the work so a cron that dies mid-run is still
+    // visibly alive. /api/status serves it; the quality monitor alerts when it
+    // is more than a day old. A cron that sends nothing and a cron that never
+    // ran look identical without it.
+    try {
+      await env.DB.prepare(
+        "INSERT INTO site_settings (key, value) VALUES ('reminder_last_run', ?) " +
+        'ON CONFLICT(key) DO UPDATE SET value = excluded.value'
+      ).bind(new Date().toISOString()).run();
+    } catch (e) {
+      console.log('[reminders] heartbeat failed', String(e && e.message));
+    }
     ctx.waitUntil(runReminders(env));
   },
 };

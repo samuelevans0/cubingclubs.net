@@ -54,7 +54,7 @@ export const CONTACT_FIELDS = [
 ];
 
 export const CONTACT_ERROR =
-  "Please provide at least one way to contact your club — a website, email, phone number, or any social link other than YouTube.";
+  "Please provide at least one way to contact your club: a website, email, phone number, or any social link other than YouTube.";
 
 export function checkLimits(body) {
   for (const [field, max] of Object.entries(LIMITS)) {
@@ -65,11 +65,72 @@ export function checkLimits(body) {
   return null;
 }
 
+// Every field that is rendered as a link on the public pages.
+export const LINK_FIELDS = ["website", "youtube", "instagram", "tiktok", "facebook", "community_group"];
+
+const LINK_LABELS = {
+  website: "Website", youtube: "YouTube", instagram: "Instagram",
+  tiktok: "TikTok", facebook: "Facebook", community_group: "Community group",
+};
+
+// Parse a stored link the way the pages render it: http(s) kept, no scheme
+// means https. Returns a URL, or null when the value is not a plain web link
+// (javascript:, data:, mailto:, whitespace or control characters, no domain).
+export function parseWebLink(value) {
+  const s = String(value ?? "").trim();
+  if (!s || /[\u0000-\u0020\u007f]/.test(s)) return null;
+  const scheme = s.match(/^([a-z][a-z0-9+.-]*):/i);
+  // A scheme with no dot is a real scheme (javascript:, data:); a dotted one
+  // is a host with a port (example.com:8080) and gets https:// in front.
+  if (scheme && !scheme[1].includes(".") && !/^https?$/i.test(scheme[1])) return null;
+  let url;
+  try { url = new URL(/^https?:\/\//i.test(s) ? s : "https://" + s); } catch { return null; }
+  if (url.protocol !== "https:" && url.protocol !== "http:") return null;
+  if (!url.hostname.includes(".")) return null;
+  return url;
+}
+
+// Scheme check only. Applied to every save, drafts included: a draft is
+// allowed to be unfinished, never allowed to hold a script link.
+// Logo and photo are uploaded as data URIs (resized in the browser); an
+// https image is also accepted. Anything else could break out of the src
+// attribute or run as a script URL.
+const IMAGE_DATA_URI = /^data:image\/(png|jpeg|gif|webp);base64,[A-Za-z0-9+/]+=*$/;
+export function validImageUrl(value) {
+  if (value === undefined || value === null || value === "") return true;
+  const s = String(value);
+  if (IMAGE_DATA_URI.test(s)) return true;
+  try {
+    const u = new URL(s);
+    return u.protocol === "https:" && !/["'<>\s]/.test(s);
+  } catch { return false; }
+}
+
+export function validateLinkSchemes(body) {
+  for (const field of ["logo_url", "photo_url"]) {
+    if (!validImageUrl(body[field])) return `${field === "logo_url" ? "Logo" : "Photo"} must be an uploaded image`;
+  }
+  for (const field of LINK_FIELDS) {
+    const val = body[field];
+    if (val === undefined || val === null || val === "") continue;
+    if (!parseWebLink(val)) {
+      return `${LINK_LABELS[field]} must be a web address starting with https://`;
+    }
+  }
+  return null;
+}
+
+// Scheme check plus the right site for each social field, matched on the
+// link's real hostname (the old substring test let
+// "javascript:alert(1)//youtube.com" through).
 export function validateSocials(body) {
+  const schemeErr = validateLinkSchemes(body);
+  if (schemeErr) return schemeErr;
   for (const [field, domains] of Object.entries(SOCIAL_DOMAINS)) {
     const val = body[field];
     if (!val) continue;
-    if (!domains.some(d => val.includes(d))) {
+    const host = parseWebLink(val).hostname.toLowerCase();
+    if (!domains.some(d => host === d || host.endsWith("." + d))) {
       return `${field} URL must be a ${domains[0]} link`;
     }
   }

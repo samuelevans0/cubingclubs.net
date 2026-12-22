@@ -43,7 +43,7 @@ function clubCard(club, region) {
           </div>
         </div>
         ${snippet ? `<p class="club-desc">${esc(snippet)}</p>` : ''}
-        <a class="club-more-info" href="/${esc(club.slug)}">Club details and meeting times →</a>
+        <a class="club-more-info" href="/${esc(club.slug)}">Club details <svg aria-hidden="true" width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px"><path d="M3 8h10M9 4l4 4-4 4"/></svg></a>
       </div>`;
 }
 
@@ -59,19 +59,23 @@ export async function onRequestGet({ request, params, env }) {
   const count = list.length;
   const pageUrl = `${BASE}/clubs/${region.slug}`;
   const cities = [...new Set(list.map(c => (c.city || '').trim()).filter(Boolean))];
+  // Only claim what the data shows: how many clubs list a meeting place.
+  const placed = list.filter(c => (c.meeting_place_name || '').trim()).length;
 
   const inName = withArticle(name);
 
-  const title = `Cubing Clubs in ${inName} | CubingClubs.net`;
+  const title = `Cubing clubs in ${inName} | CubingClubs.net`;
   const description =
     `Find speedcubing and Rubik's Cube clubs in ${inName}. ` +
-    `${count === 1 ? 'One club is' : `${count} clubs are`} listed with meeting times, locations and contact details.`;
+    `${count === 1 ? 'One club is' : `${count} clubs are`} listed, with where each one meets when the club has shared it.`;
 
   const intro =
     `${count === 1 ? 'One cubing club is' : `${count} cubing clubs are`} listed in ${esc(inName)}` +
     `${cities.length ? `, in ${esc(listSentence(cities))}` : ''}. ` +
-    `Every listing has meeting times, locations and a way to get in touch, whether you are after a weekly ` +
-    `speedcubing meetup, a Rubik's Cube group at a school or university, or people to practise with before a competition.`;
+    (placed === count
+      ? (count === 1 ? 'It lists where it meets. ' : 'Each one lists where it meets. ')
+      : placed ? `${placed} of them list where they meet. ` : '') +
+    `Open a club to see its details and how to get in touch.`;
 
   const breadcrumbs = {
     '@context': 'https://schema.org',
@@ -122,14 +126,14 @@ export async function onRequestGet({ request, params, env }) {
   <p class="page-intro">${intro}</p>
   ${list.map(c => clubCard(c, region)).join('\n      ')}
   <p class="page-intro" style="margin-top:2rem;">Not seeing your club? <a href="/signup" style="color:var(--brand);">Add it to the directory</a>, free.</p>
-  <a class="back-all" href="/clubs">← Cubing clubs in every location</a>`;
+  <a class="back-all" href="/clubs"><svg aria-hidden="true" width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px"><path d="M13 8H3M7 4L3 8l4 4"/></svg> Cubing clubs in every location</a>`;
 
   const asset = await env.ASSETS.fetch(
     new URL('/clubs.html', request.url).toString()
   );
   let html = await asset.text();
 
-  html = html.replace('<title>Cubing Clubs by Location — CubingClubs.net</title>', head);
+  html = html.replace('<title>Cubing clubs by location | CubingClubs.net</title>', head);
 
   const start = html.indexOf('<!--SSR:REGION-->');
   const end = html.indexOf('<!--/SSR:REGION-->');

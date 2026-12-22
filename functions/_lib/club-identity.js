@@ -3,7 +3,7 @@
 // the club's name (its <title> and <h1>) and its slug (its URL).
 //
 // Both had already been damaged by unguarded input. One club was named
-// "cubingcorner25@gmail.com", so its title read "cubingcorner25@gmail.com —
+// "club@example.com", so its title read "club@example.com —
 // Speedcubing & Rubik's Cube Club, Ingleby Barwick". Another was given the slug
 // "https-www-instagram-com-bh-cube-society-igsh-exdqdgxlyjlqd25" by pasting an
 // Instagram URL into the profile-URL box. Neither is recoverable after the fact
@@ -22,10 +22,10 @@ export function validateClubName(rawName) {
   if (name.length > 80) return 'Club name must be 80 characters or fewer.';
 
   if (EMAIL_RE.test(name)) {
-    return 'That looks like an email address. Please enter the club\'s name — there is a separate contact field for email.';
+    return 'That looks like an email address. Please enter the club\'s name. There is a separate contact field for email.';
   }
   if (URL_RE.test(name) || HAS_URLISH.test(name)) {
-    return 'That looks like a link. Please enter the club\'s name — there are separate fields for your website and socials.';
+    return 'That looks like a link. Please enter the club\'s name. There are separate fields for your website and socials.';
   }
   if (!/[a-z]/i.test(name)) {
     return 'Please enter the club\'s name using letters.';
@@ -88,4 +88,11 @@ export async function isSlugTaken(db, slug, excludeClubId = null) {
     ? await db.prepare('SELECT id FROM clubs WHERE slug = ? AND id != ?').bind(slug, excludeClubId).first()
     : await db.prepare('SELECT id FROM clubs WHERE slug = ?').bind(slug).first();
   return !!row;
+}
+
+// For `.run().catch(slugTaken)` on any club write: the unique slug index turns
+// two saves racing for one URL into a clean "taken" answer instead of a 500.
+export function slugTaken(err) {
+  if (/UNIQUE/i.test(String(err?.message))) return { slugTaken: true };
+  throw err;
 }

@@ -4,7 +4,9 @@
 
 import { getSession, json, cors } from "../../../_lib/auth.js";
 import { normaliseLocationFields } from "../../../_lib/location.js";
-import { validateClubName, validateSlug, normaliseSlug, isSlugTaken } from "../../../_lib/club-identity.js";
+import { validateClubName, validateSlug, normaliseSlug, isSlugTaken, slugTaken } from "../../../_lib/club-identity.js";
+import { validateSocials } from "../../../_lib/club-fields.js";
+import { geocode } from "../../../_lib/geocode.js";
 
 const ALLOWED_FIELDS = [
   "name", "slug", "meeting_place_name", "address", "city", "state", "country", "lat", "lng",
@@ -27,6 +29,9 @@ export async function onRequestPost({ request, env }) {
 
   normaliseLocationFields(fields);
 
+  const linkErr = validateSocials(fields);
+  if (linkErr) return json({ error: linkErr }, 400);
+
   if (fields.name !== undefined) {
     const nameErr = validateClubName(fields.name);
     if (nameErr) return json({ error: nameErr }, 400);
@@ -43,6 +48,12 @@ export async function onRequestPost({ request, env }) {
     }
   }
 
+  // A club with a city but no pin stays off the map, so fill blank coordinates.
+  if (!fields.lat && !fields.lng && (fields.address || fields.city)) {
+    const geo = await geocode(fields);
+    if (geo) { fields.lat = geo.lat; fields.lng = geo.lng; }
+  }
+
   const updates = [];
   const values = [];
   for (const field of ALLOWED_FIELDS) {
@@ -57,9 +68,10 @@ export async function onRequestPost({ request, env }) {
   updates.push("updated_at = datetime('now')");
   values.push(club_id);
 
-  await env.DB.prepare(
+  const w = await env.DB.prepare(
     `UPDATE clubs SET ${updates.join(", ")} WHERE id = ?`
-  ).bind(...values).run();
+  ).bind(...values).run().catch(slugTaken);
+  if (w.slugTaken) return json({ error: 'That profile URL is already taken.' }, 409);
 
   const club = await env.DB.prepare(
     "SELECT c.*, u.email AS user_email FROM clubs c LEFT JOIN users u ON u.id = c.user_id WHERE c.id = ?"

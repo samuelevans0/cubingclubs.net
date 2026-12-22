@@ -67,7 +67,7 @@ function buildICS(club, meetings) {
       dtend = addTwoHours(m.date, m.time);
     }
 
-    const title = (m.meeting_type || 'Club Meeting') + ` — ${club.name}`;
+    const title = (m.meeting_type || 'Club Meeting') + `: ${club.name}`;
     const locationParts = [m.location_name, m.address, m.address_line2, m.city, m.state, m.country].filter(Boolean);
     const location = locationParts.join(', ');
     const uid = `meeting-${m.id}@cubingclubs.net`;

@@ -1,0 +1,25 @@
+# Copy this file to .dev.vars for local development. Git ignores .dev.vars.
+# Set production values in your Cloudflare Pages project settings. Keep
+# secrets out of the repository.
+
+# Public URL used in email links. Local default:
+APP_URL=http://localhost:8788
+
+# These Turnstile test keys always pass. Use your own site key and secret
+# for a real deployment.
+TURNSTILE_SITEKEY=1x00000000000000000000AA
+TURNSTILE_SECRET=1x0000000000000000000000000000000AA
+
+# Resend sends account emails. Sending fails without a valid API key and
+# a sender address verified with Resend.
+RESEND_API_KEY=
+EMAIL_FROM="CubingClubs.net <verify@example.com>"
+
+# Optional: Web Push for admin notifications.
+VAPID_PUBLIC_KEY=
+VAPID_PRIVATE_KEY=
+VAPID_SUBJECT=mailto:you@example.com
+
+# Optional: Soda City Cubing calendar sync endpoint.
+SCC_SYNC_SECRET=
+SCC_CLUB_ID=1

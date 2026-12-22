@@ -68,6 +68,15 @@ export function normaliseLocationFields(body) {
   if (body.country !== undefined) body.country = normaliseCountry(body.country);
   if (body.state !== undefined) body.state = normaliseState(body.state, body.country);
 
+  // Coordinates must be numbers in range. They were stored as given, and SQLite
+  // keeps a string in a REAL column, so a crafted "lat" reached the club page's
+  // <meta> tags as raw HTML.
+  for (const [field, max] of [['lat', 90], ['lng', 180]]) {
+    if (body[field] === undefined) continue;
+    const n = body[field] === null || body[field] === '' ? NaN : Number(body[field]);
+    body[field] = Number.isFinite(n) && Math.abs(n) <= max ? n : null;
+  }
+
   if (body.def_country !== undefined) body.def_country = normaliseCountry(body.def_country);
   if (body.def_state !== undefined) body.def_state = normaliseState(body.def_state, body.def_country);
 

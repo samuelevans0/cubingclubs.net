@@ -54,7 +54,7 @@ export async function onRequestPost({ request, env, waitUntil }) {
           } else {
             await sendEmail({
               to: row.email,
-              subject: `Update on your club submission — ${row.name}`,
+              subject: `Update on your club submission: ${row.name}`,
               html: clubDeniedEmail(row.name, message),
             }, env);
           }

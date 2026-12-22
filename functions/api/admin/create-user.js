@@ -1,25 +1,17 @@
 // functions/api/admin/create-user.js
 // POST /api/admin/create-user — admin only, creates a new user account
 //
-// Requires either:
-//   a) A valid admin session cookie, OR
-//   b) The ADMIN_SECRET env variable passed as X-Admin-Secret header
-//      (useful for CLI/curl usage before any accounts exist)
+// Requires an admin session. (The old X-Admin-Secret bootstrap header is
+// gone: admin accounts exist, and a shared secret was a standing backdoor.)
 //
 // Body: { email, password, is_admin? }
 
 import { hashPassword, getSession, json, cors } from "../../_lib/auth.js";
 
 export async function onRequestPost({ request, env }) {
-  // Allow bootstrap via secret header (set ADMIN_SECRET in Cloudflare dashboard)
-  const headerSecret = request.headers.get("X-Admin-Secret");
-  const validSecret = env.ADMIN_SECRET && headerSecret === env.ADMIN_SECRET;
-
-  if (!validSecret) {
-    const session = await getSession(request, env.DB);
-    if (!session || !session.is_admin) {
-      return json({ error: "Unauthorized" }, 403);
-    }
+  const session = await getSession(request, env.DB);
+  if (!session || !session.is_admin) {
+    return json({ error: "Unauthorized" }, 403);
   }
 
   let body;

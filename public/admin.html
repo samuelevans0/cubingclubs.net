@@ -3,21 +3,21 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Admin — CubingClubs.net</title>
+<title>Admin | CubingClubs.net</title>
 <link rel="manifest" href="/manifest.json" />
 <meta name="theme-color" content="#1A56DB" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-title" content="CubingClubs.net" />
 <link rel="icon" href="/logo.png" type="image/png" />
 <link rel="apple-touch-icon" href="/logo.png" />
-<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet" />
+<link href="/fonts/fonts.css" rel="stylesheet" />
 <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
 <style>
   *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
   :root {
     --brand: #1A56DB; --brand-dark: #1240A8; --brand-light: #EBF1FD;
     --bg: #F6F7F9; --surface: #FFFFFF; --border: #E4E7EC;
-    --text: #111827; --text-2: #4B5563; --text-3: #9CA3AF;
+    --text: #111827; --text-2: #4B5563; --text-3: #6B7280;
     --success: #16A34A; --success-light: #DCFCE7;
     --warn: #D97706; --warn-light: #FEF3C7;
     --danger: #DC2626; --danger-light: #FEE2E2;
@@ -135,6 +135,7 @@
   }
   .status-pill.approved { background: var(--success-light); color: var(--success); }
   .status-pill.pending { background: var(--warn-light); color: var(--warn); }
+  .club-row-warn { font-size: 12px; font-weight: 600; color: #B45309; margin-top: 2px; }
   .status-pill.hidden { background: var(--bg); color: var(--text-3); border: 1px solid var(--border); }
 
   /* User rows */
@@ -237,6 +238,11 @@
   @media (max-width: 400px) {
     .logo-text { display: none; }
   }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+  }
+  /* Very narrow screens and 200% zoom: let the header wrap instead of cutting off. */
+  @media (max-width: 300px) { header { flex-wrap: wrap; height: auto; min-height: var(--header-h); padding-block: 0.5rem; row-gap: 0.25rem; } }
 </style>
 </head>
 <body>
@@ -250,14 +256,14 @@
   <nav id="main-nav">
     <a href="/">Clubs</a>
     <div class="nav-divider"></div>
-    <a href="/admin" class="active header-cta-outline">Admin Dashboard</a>
+    <a href="/admin" class="active header-cta-outline">Admin dashboard</a>
   </nav>
 </header>
 
 <!-- LOGIN SCREEN -->
 <main id="login-screen" style="display:none;" aria-label="Admin login">
   <div class="login-card">
-    <div class="login-title">Admin Login</div>
+    <div class="login-title">Admin login</div>
     <div class="login-sub">Sign in with your admin account.</div>
     <div class="login-field">
       <label for="login-email">Email</label>
@@ -268,8 +274,8 @@
       <input type="password" id="login-password" placeholder="••••••••" autocomplete="current-password" />
     </div>
     <div class="login-error" id="login-error"></div>
-    <div class="cf-turnstile" data-sitekey="0x4AAAAAADkqbfSQTQ0zY-QO" data-theme="light"></div>
-    <button class="btn btn-primary" id="login-btn" style="width:100%;justify-content:center;" onclick="doLogin()">Log In</button>
+    <div class="cf-turnstile" data-sitekey="0x4AAAAAADkqbfSQTQ0zY-QO" data-theme="light" data-callback="onAdminTurnstileReady" data-expired-callback="onAdminTurnstileExpired" data-error-callback="onAdminTurnstileError"></div>
+    <button class="btn btn-primary" id="login-btn" style="width:100%;justify-content:center;" onclick="doLogin()" disabled>Log in</button>
   </div>
 </main>
 
@@ -277,14 +283,14 @@
 <main id="admin-panel">
   <div class="admin-wrap">
     <div class="page-header">
-      <div class="page-title">Admin Dashboard</div>
+      <div class="page-title">Admin dashboard</div>
       <div class="page-sub">Manage clubs, approve requests, and create accounts.</div>
     </div>
 
     <!-- Stats -->
     <div class="stats-row">
-      <div class="stat-card"><div class="stat-val" id="stat-total">—</div><div class="stat-label">Total clubs</div></div>
-      <div class="stat-card"><div class="stat-val" id="stat-pending">—</div><div class="stat-label">Pending approval</div></div>
+      <div class="stat-card"><div class="stat-val" id="stat-total">…</div><div class="stat-label">Total clubs</div></div>
+      <div class="stat-card"><div class="stat-val" id="stat-pending">…</div><div class="stat-label">Pending approval</div></div>
     </div>
 
     <!-- Tabs -->
@@ -292,9 +298,9 @@
       <button class="tab-btn active" onclick="switchTab('requests')" id="tab-btn-requests" role="tab" aria-selected="true" aria-controls="tab-requests">
         Requests <span class="badge" id="pending-badge">0</span>
       </button>
-      <button class="tab-btn" onclick="switchTab('clubs')" id="tab-btn-clubs" role="tab" aria-selected="false" aria-controls="tab-clubs">All Clubs</button>
+      <button class="tab-btn" onclick="switchTab('clubs')" id="tab-btn-clubs" role="tab" aria-selected="false" aria-controls="tab-clubs">All clubs</button>
       <button class="tab-btn" onclick="switchTab('users')" id="tab-btn-users" role="tab" aria-selected="false" aria-controls="tab-users">Users</button>
-      <button class="tab-btn" onclick="switchTab('account')" id="tab-btn-account" role="tab" aria-selected="false" aria-controls="tab-account">My Account</button>
+      <button class="tab-btn" onclick="switchTab('account')" id="tab-btn-account" role="tab" aria-selected="false" aria-controls="tab-account">My account</button>
       <button class="tab-btn" onclick="switchTab('settings')" id="tab-btn-settings" role="tab" aria-selected="false" aria-controls="tab-settings">Settings</button>
     </div>
 
@@ -315,14 +321,14 @@
     <div class="tab-content" id="tab-account">
       <!-- Change Email -->
       <div class="card">
-        <div class="card-title">Email Address</div>
+        <div class="card-title">Email address</div>
         <div style="margin-bottom:1rem;font-size:14px;color:var(--text-2);">Current: <strong id="admin-current-email"></strong></div>
         <div class="field-grid">
-          <div class="field full"><label for="adm-new-email">New Email Address</label><input type="email" id="adm-new-email" placeholder="new@example.com" /></div>
+          <div class="field full"><label for="adm-new-email">New email address</label><input type="email" id="adm-new-email" placeholder="new@example.com" /></div>
           <div class="field full"><label for="adm-email-pw">Current Password (to confirm)</label><input type="password" id="adm-email-pw" placeholder="••••••••" /></div>
         </div>
         <div style="display:flex;align-items:center;gap:1rem;margin-top:1rem;">
-          <button class="btn btn-primary" onclick="adminChangeEmail()">Request Change</button>
+          <button class="btn btn-primary" onclick="adminChangeEmail()">Request change</button>
           <span id="adm-email-msg" style="font-size:13px;color:var(--success);display:none;">Confirmation email sent!</span>
           <span id="adm-email-err" style="font-size:13px;color:var(--danger);display:none;"></span>
         </div>
@@ -330,14 +336,14 @@
 
       <!-- Change Password -->
       <div class="card">
-        <div class="card-title">Change Password</div>
+        <div class="card-title">Change password</div>
         <div class="field-grid">
-          <div class="field full"><label for="adm-pw-current">Current Password</label><input type="password" id="adm-pw-current" placeholder="••••••••" /></div>
-          <div class="field"><label for="adm-pw-new">New Password</label><input type="password" id="adm-pw-new" placeholder="At least 8 characters" /></div>
-          <div class="field"><label for="adm-pw-confirm">Confirm New Password</label><input type="password" id="adm-pw-confirm" placeholder="••••••••" /></div>
+          <div class="field full"><label for="adm-pw-current">Current password</label><input type="password" id="adm-pw-current" placeholder="••••••••" /></div>
+          <div class="field"><label for="adm-pw-new">New password</label><input type="password" id="adm-pw-new" placeholder="At least 8 characters" /></div>
+          <div class="field"><label for="adm-pw-confirm">Confirm new password</label><input type="password" id="adm-pw-confirm" placeholder="••••••••" /></div>
         </div>
         <div style="display:flex;align-items:center;gap:1rem;margin-top:1rem;">
-          <button class="btn btn-primary" onclick="adminChangePassword()">Change Password</button>
+          <button class="btn btn-primary" onclick="adminChangePassword()">Change password</button>
           <span id="adm-pw-msg" style="font-size:13px;color:var(--success);display:none;">Password changed!</span>
           <span id="adm-pw-err" style="font-size:13px;color:var(--danger);display:none;"></span>
         </div>
@@ -348,7 +354,7 @@
         <div class="card-title">Reset Password via Email</div>
         <p style="font-size:13px;color:var(--text-2);margin-bottom:1rem;">Send a password reset link to your admin email address.</p>
         <div style="display:flex;align-items:center;gap:1rem;">
-          <button class="btn btn-ghost" onclick="adminSendReset()">Send Reset Email</button>
+          <button class="btn btn-ghost" onclick="adminSendReset()">Send reset email</button>
           <span id="adm-reset-msg" style="font-size:13px;color:var(--success);display:none;">Reset email sent!</span>
           <span id="adm-reset-err" style="font-size:13px;color:var(--danger);display:none;"></span>
         </div>
@@ -358,14 +364,14 @@
     <!-- SETTINGS TAB -->
     <div class="tab-content" id="tab-settings">
       <div class="card">
-        <div class="card-title">Privacy Policy</div>
+        <div class="card-title">Privacy policy</div>
         <p style="font-size:13px;color:var(--text-2);margin-bottom:1rem;">Edit the content shown at <a href="/privacy-policy" target="_blank" style="color:var(--brand);" rel="noopener noreferrer">/privacy-policy</a>. HTML is supported.</p>
         <div class="field">
-          <label for="pp-content">Policy Content</label>
+          <label for="pp-content">Policy content</label>
           <textarea id="pp-content" rows="20" style="font-family:monospace;font-size:13px;min-height:300px;"></textarea>
         </div>
         <div style="display:flex;align-items:center;gap:1rem;margin-top:1rem;">
-          <button class="btn btn-primary" onclick="savePrivacyPolicy()">Save Policy</button>
+          <button class="btn btn-primary" onclick="savePrivacyPolicy()">Save policy</button>
           <span id="pp-msg" style="font-size:13px;color:var(--success);display:none;">Saved!</span>
           <span id="pp-err" style="font-size:13px;color:var(--danger);display:none;"></span>
         </div>
@@ -375,7 +381,7 @@
     <!-- USERS TAB -->
     <div class="tab-content" id="tab-users">
       <div class="card">
-        <div class="card-title">Create Account</div>
+        <div class="card-title">Create account</div>
         <div class="create-user-grid">
           <div class="field">
             <label for="cu-email">Email</label>
@@ -393,7 +399,7 @@
           </div>
         </div>
         <div style="display:flex;align-items:center;gap:1rem;margin-top:1rem;">
-          <button class="btn btn-primary" id="cu-btn" onclick="createUser()">Create Account</button>
+          <button class="btn btn-primary" id="cu-btn" onclick="createUser()">Create account</button>
           <span id="cu-msg" style="font-size:13px;color:var(--success);display:none;"></span>
           <span id="cu-err" style="font-size:13px;color:var(--danger);display:none;"></span>
         </div>
@@ -423,19 +429,19 @@
     <button onclick="document.getElementById('report-modal-admin').style.display='flex'" style="background:#DC2626;color:#fff;border:none;border-radius:6px;padding:5px 12px;font-family:inherit;font-size:12px;font-weight:600;cursor:pointer;transition:background 0.15s;" onmouseover="this.style.background='#b91c1c'" onmouseout="this.style.background='#DC2626'">Report</button>
   </div>
 </footer>
-<div id="report-modal-admin" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.45);z-index:600;align-items:center;justify-content:center;padding:1rem;" onclick="if(event.target===this)this.style.display='none'">
+<div id="report-modal-admin" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.45);z-index:600;align-items:center;justify-content:center;padding:1rem;" data-backdrop="hide">
   <div style="background:var(--surface);border-radius:12px;max-width:420px;width:100%;padding:1.75rem;box-shadow:0 20px 60px rgba(0,0,0,0.2);position:relative;">
-    <button onclick="document.getElementById('report-modal-admin').style.display='none'" style="position:absolute;top:1rem;right:1rem;background:none;border:none;font-size:20px;color:var(--text-3);cursor:pointer;line-height:1;">✕</button>
+    <button aria-label="Close" onclick="document.getElementById('report-modal-admin').style.display='none'" style="position:absolute;top:1rem;right:1rem;background:none;border:none;font-size:20px;color:var(--text-3);cursor:pointer;line-height:1;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
     <div style="font-family:'Space Grotesk',sans-serif;font-size:17px;font-weight:700;margin-bottom:0.75rem;">Notice an issue?</div>
     <p style="font-size:14px;color:var(--text-2);line-height:1.6;">Report it to us at <a href="mailto:cubingclubs@gmail.com" style="color:var(--brand);font-weight:600;">cubingclubs@gmail.com</a></p>
   </div>
 </div>
 
 <!-- DENY MODAL -->
-<div class="modal-overlay" id="deny-modal" style="display:none;" onclick="handleDenyModalClick(event)">
+<div class="modal-overlay" id="deny-modal" style="display:none;" data-backdrop="closeDenyModal">
   <div class="modal" style="max-width:420px;">
     <div class="modal-header">
-      <span class="modal-title">Deny Club</span>
+      <span class="modal-title">Deny club</span>
       <button class="modal-close" onclick="closeDenyModal()">&#x2715;</button>
     </div>
     <div class="modal-body">
@@ -456,10 +462,10 @@
 </div>
 
 <!-- USER EDIT MODAL -->
-<div class="modal-overlay" id="user-edit-modal" style="display:none;" onclick="if(event.target===this)closeUserEditModal()">
+<div class="modal-overlay" id="user-edit-modal" style="display:none;" data-backdrop="closeUserEditModal">
   <div class="modal" style="max-width:420px;">
     <div class="modal-header">
-      <span class="modal-title">Edit User</span>
+      <span class="modal-title">Edit user</span>
       <button class="modal-close" onclick="closeUserEditModal()">&#x2715;</button>
     </div>
     <div class="modal-body">
@@ -467,23 +473,23 @@
 
       <div style="display:flex;flex-direction:column;gap:1rem;">
         <div>
-          <div style="font-size:12px;font-weight:600;color:var(--text-2);text-transform:uppercase;letter-spacing:.05em;margin-bottom:.6rem;">Change Email</div>
+          <div style="font-size:12px;font-weight:600;color:var(--text-2);text-transform:uppercase;letter-spacing:.05em;margin-bottom:.6rem;">Change email</div>
           <div style="display:flex;flex-direction:column;gap:5px;">
             <label>New email address</label>
             <input type="email" id="uem-email" placeholder="new@example.com" />
           </div>
-          <button class="btn btn-primary" style="margin-top:.6rem;width:100%;" onclick="adminSaveEmail()">Update Email</button>
+          <button class="btn btn-primary" style="margin-top:.6rem;width:100%;" onclick="adminSaveEmail()">Update email</button>
           <span id="uem-msg" style="font-size:13px;display:none;margin-top:6px;"></span>
         </div>
 
         <div style="border-top:1px solid var(--border);padding-top:1rem;">
-          <div style="font-size:12px;font-weight:600;color:var(--text-2);text-transform:uppercase;letter-spacing:.05em;margin-bottom:.6rem;">Change Password</div>
+          <div style="font-size:12px;font-weight:600;color:var(--text-2);text-transform:uppercase;letter-spacing:.05em;margin-bottom:.6rem;">Change password</div>
           <div style="display:flex;flex-direction:column;gap:5px;">
             <label>New password</label>
             <input type="password" id="uem-password" placeholder="Min 8 characters" />
           </div>
           <p style="font-size:12px;color:var(--text-3);margin-top:5px;">Their existing sessions will be logged out.</p>
-          <button class="btn btn-primary" style="margin-top:.6rem;width:100%;" onclick="adminSavePassword()">Update Password</button>
+          <button class="btn btn-primary" style="margin-top:.6rem;width:100%;" onclick="adminSavePassword()">Update password</button>
           <span id="uem-pw-msg" style="font-size:13px;display:none;margin-top:6px;"></span>
         </div>
       </div>
@@ -492,7 +498,7 @@
 </div>
 
 <!-- MEETINGS MODAL -->
-<div class="modal-overlay" id="meetings-modal" style="display:none;" onclick="if(event.target===this)closeMeetingsModal()">
+<div class="modal-overlay" id="meetings-modal" style="display:none;" data-backdrop="closeMeetingsModal">
   <div class="modal" style="max-width:600px;">
     <div class="modal-header">
       <span class="modal-title" id="meetings-modal-title">Meetings</span>
@@ -511,17 +517,17 @@
 </div>
 
 <!-- ADD/EDIT MEETING MODAL (admin) -->
-<div class="modal-overlay" id="admin-meeting-edit-modal" style="display:none;" onclick="if(event.target===this)closeAdminMeetingEdit()">
+<div class="modal-overlay" id="admin-meeting-edit-modal" style="display:none;" data-backdrop="closeAdminMeetingEdit">
   <div class="modal" style="max-width:500px;">
     <div class="modal-header">
-      <span class="modal-title" id="admin-meeting-edit-title">Add Meeting</span>
+      <span class="modal-title" id="admin-meeting-edit-title">Add meeting</span>
       <button class="modal-close" onclick="closeAdminMeetingEdit()">&#x2715;</button>
     </div>
     <div class="modal-body">
       <div class="field-grid">
-        <div class="field full"><label>Meeting Type</label><input type="text" id="am-meeting_type" placeholder="Club Meeting, Beginner Lesson…" /></div>
+        <div class="field full"><label>Meeting type</label><input type="text" id="am-meeting_type" placeholder="Club Meeting, Beginner Lesson…" /></div>
         <div class="field full"><label>Date</label><input type="date" id="am-date" /></div>
-        <div class="field"><label>Start Time</label><input type="time" id="am-time" /></div>
+        <div class="field"><label>Start time</label><input type="time" id="am-time" /></div>
         <div class="field"><label>End Time <span style="font-weight:400;color:var(--text-3)">(optional)</span></label><input type="time" id="am-end_time" /></div>
         <div class="field full"><label>Location Name <span style="font-weight:400;color:var(--text-3)">(optional)</span></label><input type="text" id="am-location_name" placeholder="e.g. School Library" /></div>
         <div class="field full"><label>Address</label><input type="text" id="am-address" placeholder="Street address" /></div>
@@ -534,22 +540,22 @@
     </div>
     <div class="modal-footer">
       <button class="btn btn-ghost" onclick="closeAdminMeetingEdit()">Cancel</button>
-      <button class="btn btn-primary" id="am-save-btn" onclick="saveAdminMeeting()">Save Meeting</button>
+      <button class="btn btn-primary" id="am-save-btn" onclick="saveAdminMeeting()">Save meeting</button>
     </div>
   </div>
 </div>
 
 <!-- EDIT CLUB MODAL -->
-<div class="modal-overlay" id="edit-modal" style="display:none;" onclick="handleModalClick(event)">
+<div class="modal-overlay" id="edit-modal" style="display:none;" data-backdrop="closeModal">
   <div class="modal" id="modal-box">
     <div class="modal-header">
-      <span class="modal-title" id="edit-modal-title">Edit Club</span>
+      <span class="modal-title" id="edit-modal-title">Edit club</span>
       <button class="modal-close" onclick="closeModal()">&#x2715;</button>
     </div>
     <div class="modal-body">
-      <div class="section-title">Basic Info</div>
+      <div class="section-title">Basic info</div>
       <div class="form-row">
-        <div class="field full"><label>Club Name</label><input type="text" id="m-name" /></div>
+        <div class="field full"><label>Club name</label><input type="text" id="m-name" /></div>
       </div>
       <div class="form-row">
         <div class="field full"><label>Address Line 1</label>
@@ -577,15 +583,15 @@
             <option value="">Not a school club</option>
             <option value="public">Public</option>
             <option value="k12">K-12</option>
-            <option value="elementary">Elementary School</option>
-            <option value="middle">Middle School</option>
-            <option value="high">High School</option>
+            <option value="elementary">Elementary school</option>
+            <option value="middle">Middle school</option>
+            <option value="high">High school</option>
             <option value="college">College / University</option>
           </select>
         </div>
       </div>
       <div class="form-row">
-        <div class="field"><label>Contact Email</label><input type="email" id="m-contact" /></div>
+        <div class="field"><label>Contact email</label><input type="email" id="m-contact" /></div>
         <div class="field"><label>Website</label><input type="text" id="m-website" /></div>
       </div>
       <div class="form-row">
@@ -634,7 +640,7 @@
       </div>
       <div style="display:flex;gap:8px;">
         <button class="btn btn-ghost" onclick="closeModal()">Cancel</button>
-        <button class="btn btn-primary" id="modal-save-btn" onclick="saveModal()">Save Changes</button>
+        <button class="btn btn-primary" id="modal-save-btn" onclick="saveModal()">Save changes</button>
       </div>
     </div>
   </div>
@@ -664,7 +670,7 @@ function addrShow(features, prefix) {
     const p = f.properties;
     const main = [p.housenumber, p.street || p.name].filter(Boolean).join(' ') || p.name || '';
     const sub = [p.city || p.town || p.village || p.county, p.state, p.country].filter(Boolean).join(', ');
-    return `<div class="addr-suggestion" data-i="${i}" onmousedown="addrPick(event,${i},'${prefix}')">
+    return `<div class="addr-suggestion" data-i="${i}" data-p="${prefix}" onmousedown="addrPick(event,${i},this.dataset.p)">
       <div class="addr-suggestion-main">${esc2(main)}</div>
       ${sub ? `<div class="addr-suggestion-sub">${esc2(sub)}</div>` : ''}
     </div>`;
@@ -704,6 +710,9 @@ function addrHide(prefix) { const box = document.getElementById(prefix + '-addr-
 
 let allClubs = [];
 let allUsers = [];
+// User-entered strings never go inside onclick attributes: the browser decodes entities before running them.
+const clubName = (id) => (allClubs.find(c => c.id === id) || {}).name || "";
+const userEmail = (id) => (allUsers.find(u => u.id === id) || {}).email || "";
 let editingClubId = null;
 
 const MODAL_FIELDS = ["name","address","address_line2","city","state","postal_code","country","school_type","contact","website","logo_url","lat","lng","description","denial_message"];
@@ -734,8 +743,8 @@ function showLogin() {
   document.getElementById("main-nav").innerHTML = `
     <a href="/">Clubs</a>
     <div class="nav-divider"></div>
-    <a href="/dashboard" class="header-cta-outline">Log In</a>
-    <a href="/signup" class="header-cta">Sign Up</a>`;
+    <a href="/dashboard" class="header-cta-outline">Log in</a>
+    <a href="/signup" class="header-cta">Sign up</a>`;
 }
 
 function showPanel(user) {
@@ -748,8 +757,8 @@ function showPanel(user) {
     <button class="nav-bell" id="notify-btn" onclick="toggleNotifications()" title="Enable push notifications">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 22c1.1 0 2-.9 2-2h-4c0 1.1.9 2 2 2zm6-6v-5c0-3.07-1.63-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.64 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z"/></svg>
     </button>
-    <a href="/admin" class="active header-cta-outline">Admin Dashboard</a>
-    <a href="#" class="header-cta" onclick="event.preventDefault();doLogout()">Log Out</a>`;
+    <a href="/admin" class="active header-cta-outline">Admin dashboard</a>
+    <a href="#" class="header-cta" onclick="event.preventDefault();doLogout()">Log out</a>`;
   initNotifyBtn();
 }
 
@@ -784,7 +793,7 @@ function renderStats() {
 }
 
 function clubStatusPill(club) {
-  if (isDraft(club)) return `<span class="status-pill" style="background:var(--border);color:var(--text-3);">Draft — never submitted</span>`;
+  if (isDraft(club)) return `<span class="status-pill" style="background:var(--border);color:var(--text-3);">Draft, never submitted</span>`;
   if (!club.approved && club.denial_message) return `<span class="status-pill" style="background:var(--danger-light);color:var(--danger);">Denied</span>`;
   if (!club.approved) return `<span class="status-pill pending">Pending</span>`;
   if (!club.visible) return `<span class="status-pill hidden">Hidden</span>`;
@@ -795,22 +804,27 @@ function renderRequests() {
   const pending = allClubs.filter(awaitingReview);
   const el = document.getElementById("requests-list");
   if (pending.length === 0) {
-    el.innerHTML = `<div class="empty-state">No pending requests — all caught up!</div>`;
+    el.innerHTML = `<div class="empty-state">No pending requests. All caught up!</div>`;
     return;
   }
   el.innerHTML = pending.map(c => `
-    <div class="club-row" id="req-row-${c.id}">
+    <div class="club-row" id="req-row-${Number(c.id)}">
       <div class="club-row-info">
         <div class="club-row-name">${esc(c.name) || "(unnamed club)"}</div>
         <div class="club-row-meta">${esc(c.city)}${c.city && c.country ? ", " : ""}${esc(c.country)} &middot; ${esc(c.user_email)} &middot; Submitted ${fmtDate(c.created_at)}</div>
       </div>
       <div class="club-row-actions">
-        <button class="btn btn-sm btn-ghost" onclick="openEdit(${c.id})">Edit</button>
-        <button class="btn btn-sm btn-warn" onclick="openDenyModal(${c.id})">Deny</button>
-        <button class="btn btn-sm btn-success" onclick="approve(${c.id}, true)">Approve</button>
+        <button class="btn btn-sm btn-ghost" onclick="openEdit(${Number(c.id)})">Edit</button>
+        <button class="btn btn-sm btn-warn" onclick="openDenyModal(${Number(c.id)})">Deny</button>
+        <button class="btn btn-sm btn-success" onclick="approve(${Number(c.id)}, true)">Approve</button>
       </div>
     </div>
   `).join("");
+}
+
+// An approved club without coordinates is listed but has no map pin.
+function missingLocation(c) {
+  return !!c.approved && (c.lat == null || c.lng == null || c.lat === "" || c.lng === "");
 }
 
 function renderAllClubs() {
@@ -820,19 +834,20 @@ function renderAllClubs() {
     return;
   }
   el.innerHTML = allClubs.map(c => `
-    <div class="club-row" id="club-row-${c.id}">
+    <div class="club-row" id="club-row-${Number(c.id)}">
       ${clubStatusPill(c)}
       <div class="club-row-info">
         <div class="club-row-name">${esc(c.name) || "(unnamed club)"}</div>
         <div class="club-row-meta">${esc(c.city)}${c.city && c.country ? ", " : ""}${esc(c.country)} &middot; ${esc(c.user_email)}</div>
+        ${missingLocation(c) ? `<div class="club-row-warn">Not on the map: no coordinates. Open Edit and save to look them up.</div>` : ""}
       </div>
       <div class="club-row-actions">
-        <button class="btn btn-sm btn-ghost" onclick="openEdit(${c.id})">Edit</button>
-        <button class="btn btn-sm btn-ghost" onclick="openMeetingsModal(${c.id}, '${esc(c.name)}')">Meetings</button>
+        <button class="btn btn-sm btn-ghost" onclick="openEdit(${Number(c.id)})">Edit</button>
+        <button class="btn btn-sm btn-ghost" onclick="openMeetingsModal(${Number(c.id)}, clubName(${Number(c.id)}))">Meetings</button>
         ${c.approved
-          ? `<button class="btn btn-sm btn-warn" onclick="openDenyModal(${c.id})">Deny</button>`
-          : `<button class="btn btn-sm btn-success" onclick="approve(${c.id}, true)">Approve</button>`}
-        <button class="btn btn-sm btn-danger" onclick="deleteClub(${c.id}, '${esc(c.name)}')">Delete</button>
+          ? `<button class="btn btn-sm btn-warn" onclick="openDenyModal(${Number(c.id)})">Deny</button>`
+          : `<button class="btn btn-sm btn-success" onclick="approve(${Number(c.id)}, true)">Approve</button>`}
+        <button class="btn btn-sm btn-danger" onclick="deleteClub(${Number(c.id)}, clubName(${Number(c.id)}))">Delete</button>
       </div>
     </div>
   `).join("");
@@ -855,8 +870,8 @@ function renderUsers() {
         </div>
       </div>
       ${u.is_admin ? `<span class="admin-tag">Admin</span>` : ""}
-      <button class="btn btn-sm btn-ghost" onclick="openUserEditModal(${u.id}, '${esc(u.email)}')">Edit</button>
-      <button class="btn btn-sm btn-danger" onclick="deleteUser(${u.id}, '${esc(u.email)}')">Delete</button>
+      <button class="btn btn-sm btn-ghost" onclick="openUserEditModal(${Number(u.id)}, userEmail(${Number(u.id)}))">Edit</button>
+      <button class="btn btn-sm btn-danger" onclick="deleteUser(${Number(u.id)}, userEmail(${Number(u.id)}))">Delete</button>
     </div>
   `).join("");
 }
@@ -872,10 +887,6 @@ function openDenyModal(clubId) {
 function closeDenyModal() {
   document.getElementById("deny-modal").style.display = "none";
   denyingClubId = null;
-}
-
-function handleDenyModalClick(e) {
-  if (e.target === document.getElementById("deny-modal")) closeDenyModal();
 }
 
 async function submitDeny() {
@@ -963,18 +974,14 @@ function openEdit(clubId) {
   document.getElementById("m-visible").value = club.visible !== 0 ? "1" : "0";
   document.getElementById("modal-msg").style.display = "none";
   document.getElementById("modal-err").style.display = "none";
-  document.getElementById("edit-modal-title").textContent = "Edit Club";
-  document.getElementById("modal-save-btn").textContent = "Save Changes";
+  document.getElementById("edit-modal-title").textContent = "Edit club";
+  document.getElementById("modal-save-btn").textContent = "Save changes";
   document.getElementById("edit-modal").style.display = "flex";
 }
 
 function closeModal() {
   document.getElementById("edit-modal").style.display = "none";
   editingClubId = null;
-}
-
-function handleModalClick(e) {
-  if (e.target === document.getElementById("edit-modal")) closeModal();
 }
 
 function openCreateClub() {
@@ -987,8 +994,8 @@ function openCreateClub() {
   document.getElementById("m-visible").value = "1";
   document.getElementById("modal-msg").style.display = "none";
   document.getElementById("modal-err").style.display = "none";
-  document.getElementById("edit-modal-title").textContent = "New Club";
-  document.getElementById("modal-save-btn").textContent = "Create Club";
+  document.getElementById("edit-modal-title").textContent = "New club";
+  document.getElementById("modal-save-btn").textContent = "Create club";
   document.getElementById("edit-modal").style.display = "flex";
 }
 
@@ -1065,7 +1072,7 @@ async function createUser() {
     body: JSON.stringify({ email, password, is_admin })
   });
   const data = await res.json();
-  btn.disabled = false; btn.textContent = "Create Account";
+  btn.disabled = false; btn.textContent = "Create account";
   if (!res.ok) { err.textContent = data.error; err.style.display = "block"; return; }
   document.getElementById("cu-email").value = "";
   document.getElementById("cu-password").value = "";
@@ -1075,8 +1082,19 @@ async function createUser() {
   await loadAll();
 }
 
+// The server checks the captcha first for everyone, so the button waits for it.
+function onAdminTurnstileReady() { document.getElementById('login-btn').disabled = false; }
+function onAdminTurnstileExpired() { document.getElementById('login-btn').disabled = true; }
+
+function onAdminTurnstileError() {
+  const err = document.getElementById("login-error");
+  err.textContent = "Human verification could not load. Refresh the page and try again.";
+  err.classList.add("visible");
+}
 async function doLogin() {
   const btn = document.getElementById("login-btn");
+  // Enter reaches here too; wait for the captcha like the button does.
+  if (btn.disabled) return;
   const err = document.getElementById("login-error");
   const email = document.getElementById("login-email").value.trim();
   const password = document.getElementById("login-password").value;
@@ -1089,10 +1107,10 @@ async function doLogin() {
     body: JSON.stringify({ email, password, turnstile_token: tsToken })
   });
   const data = await res.json();
-  btn.disabled = false; btn.textContent = "Log In";
+  btn.disabled = false; btn.textContent = "Log in";
   if (!res.ok) {
     err.textContent = data.error; err.classList.add("visible");
-    if (typeof turnstile !== 'undefined') turnstile.reset();
+    if (typeof turnstile !== 'undefined') { turnstile.reset(); btn.disabled = true; }
     return;
   }
   if (!data.user.is_admin) { window.location.href = "/dashboard"; return; }
@@ -1163,7 +1181,7 @@ async function adminSavePassword() {
   const data = await res.json();
   if (!res.ok) { showUserMsg(msg, data.error, false); return; }
   document.getElementById('uem-password').value = '';
-  showUserMsg(msg, 'Password updated — user logged out of all sessions.', true);
+  showUserMsg(msg, 'Password updated. User signed out of all sessions.', true);
 }
 
 function showUserMsg(el, text, success) {
@@ -1248,7 +1266,7 @@ function setNotifyBtnState(subscribed) {
   const btn = document.getElementById("notify-btn");
   if (!btn) return;
   btn.classList.toggle("subscribed", subscribed);
-  btn.title = subscribed ? "Push notifications on — click to disable" : "Enable push notifications";
+  btn.title = subscribed ? "Push notifications on. Click to disable" : "Enable push notifications";
 }
 
 function urlB64ToUint8(b64) {
@@ -1363,7 +1381,10 @@ async function adminSendReset() {
     body: JSON.stringify({ email: _adminEmail, turnstile_token: '' })
   });
   if (res.ok) { msgEl.style.display = 'block'; setTimeout(() => { msgEl.style.display = 'none'; }, 5000); }
-  else { errEl.textContent = 'Failed to send reset email.'; errEl.style.display = 'block'; }
+  else {
+    const data = await res.json().catch(() => ({}));
+    errEl.textContent = data.error || 'Failed to send reset email.'; errEl.style.display = 'block';
+  }
 }
 
 // ── Admin meetings management ───────────────────────────────────────────────
@@ -1372,7 +1393,7 @@ let _editingAdminMeetingId = null;
 
 async function openMeetingsModal(clubId, clubName) {
   _meetingsClubId = clubId;
-  document.getElementById('meetings-modal-title').textContent = `Meetings — ${clubName}`;
+  document.getElementById('meetings-modal-title').textContent = `Meetings: ${clubName}`;
   document.getElementById('meetings-modal').style.display = 'flex';
   await loadAdminMeetings();
 }
@@ -1398,18 +1419,25 @@ async function loadAdminMeetings() {
     el.innerHTML = '<p style="font-size:13px;color:var(--text-3);">No meetings yet.</p>';
     return;
   }
+  const byId = new Map(meetings.map(m => [String(m.id), m]));
   el.innerHTML = meetings.map(m => {
     const timeStr = m.time ? fmt12(m.time) + (m.end_time ? ' – ' + fmt12(m.end_time) : '') : '';
     const loc = [m.address, m.city, m.state].filter(Boolean).join(', ');
     return `<div style="display:flex;align-items:center;gap:0.75rem;padding:0.75rem 0;border-bottom:1px solid var(--border);">
       <div style="flex:1;min-width:0;">
         <div style="font-size:14px;font-weight:600;">${esc(m.meeting_type || 'Meeting')} <span style="font-size:12px;font-weight:400;color:var(--text-3);">${esc(m.date)}</span></div>
-        <div style="font-size:12px;color:var(--text-3);">${timeStr ? timeStr + ' · ' : ''}${loc || 'No location'}</div>
+        <div style="font-size:12px;color:var(--text-3);">${esc(timeStr ? timeStr + ' · ' : '')}${esc(loc || 'No location')}</div>
       </div>
-      <button class="btn btn-sm btn-ghost" onclick="openAdminMeetingEdit(${JSON.stringify(m).replace(/"/g,'&quot;')})">Edit</button>
-      <button class="btn btn-sm btn-danger" style="background:var(--danger-light);color:var(--danger);border:1px solid #fca5a5;" onclick="deleteAdminMeeting(${m.id})">Delete</button>
+      <button class="btn btn-sm btn-ghost" data-meeting-edit="${Number(m.id)}">Edit</button>
+      <button class="btn btn-sm btn-danger" style="background:var(--danger-light);color:var(--danger);border:1px solid #fca5a5;" data-meeting-delete="${Number(m.id)}">Delete</button>
     </div>`;
   }).join('');
+  el.onclick = e => {
+    const edit = e.target.closest('[data-meeting-edit]');
+    if (edit) return openAdminMeetingEdit(byId.get(edit.dataset.meetingEdit));
+    const del = e.target.closest('[data-meeting-delete]');
+    if (del) deleteAdminMeeting(Number(del.dataset.meetingDelete));
+  };
 }
 
 function openAdminMeetingEdit(meeting) {
@@ -1455,9 +1483,9 @@ async function saveAdminMeeting() {
     closeAdminMeetingEdit();
     await loadAdminMeetings();
   } catch (e) {
-    errEl.textContent = 'Unexpected error — please try again.'; errEl.style.display = 'block';
+    errEl.textContent = 'Unexpected error. Please try again.'; errEl.style.display = 'block';
   } finally {
-    btn.disabled = false; btn.textContent = 'Save Meeting';
+    btn.disabled = false; btn.textContent = 'Save meeting';
   }
 }
 
@@ -1478,6 +1506,18 @@ init();
 // auth check if it was stranded mid-flight by navigating away.
 window.addEventListener('pageshow', e => {
   if (e.persisted && !authResolved) init();
+});
+</script>
+<script>
+// Backdrop clicks close overlays (data-backdrop names the close function, or
+// "hide"); each overlay also has a Close button, and Escape hides report dialogs.
+document.addEventListener('click', e => {
+  const fn = e.target.dataset && e.target.dataset.backdrop;
+  if (fn === 'hide') e.target.style.display = 'none';
+  else if (fn && typeof window[fn] === 'function') window[fn]();
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') document.querySelectorAll('[data-backdrop="hide"]').forEach(m => { m.style.display = 'none'; });
 });
 </script>
 </body>

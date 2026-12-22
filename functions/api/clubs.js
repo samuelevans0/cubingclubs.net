@@ -2,6 +2,7 @@
 // GET /api/clubs — returns all approved+visible clubs with next upcoming meeting
 
 import { json, cors } from "../_lib/auth.js";
+import { logoUrlFor } from "../_lib/logo.js";
 
 export async function onRequestGet({ env }) {
   const { results } = await env.DB.prepare(
@@ -22,6 +23,7 @@ export async function onRequestGet({ env }) {
      WHERE c.approved = 1 AND c.visible = 1
      ORDER BY c.name ASC`
   ).all();
+  for (const club of results) club.logo_url = await logoUrlFor(club);
   return json(results);
 }
 

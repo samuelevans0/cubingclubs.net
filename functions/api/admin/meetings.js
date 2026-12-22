@@ -2,24 +2,10 @@
 // GET|POST|PUT|DELETE /api/admin/meetings — admin manages meetings for any club
 
 import { getSession, json, cors } from "../../_lib/auth.js";
+import { validateMeetingLengths } from "../../_lib/meeting-fields.js";
 
 export function onRequestOptions() {
   return cors();
-}
-
-const MEETING_LIMITS = {
-  meeting_type: 80, time: 10, end_time: 10,
-  location_name: 200, address: 200, address_line2: 200,
-  city: 100, state: 100, country: 100, notes: 1000,
-};
-
-function validateMeetingLengths(body) {
-  for (const [field, max] of Object.entries(MEETING_LIMITS)) {
-    if (typeof body[field] === 'string' && body[field].length > max) {
-      return `${field} exceeds maximum length of ${max} characters`;
-    }
-  }
-  return null;
 }
 
 export async function onRequestGet({ request, env }) {

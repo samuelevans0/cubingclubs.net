@@ -2,6 +2,7 @@
 // GET|POST|PUT|DELETE /api/club/meetings — club owner manages their meetings
 
 import { getSession, json } from '../../_lib/auth.js';
+import { validateMeetingLengths, MAX_UPCOMING_MEETINGS } from '../../_lib/meeting-fields.js';
 
 function corsHeaders() {
   return {
@@ -54,6 +55,15 @@ export async function onRequestPost({ request, env }) {
   if (body.date < today)
     return json({ error: 'Meeting date cannot be in the past.' }, 400);
 
+  const lenErr = validateMeetingLengths(body);
+  if (lenErr) return json({ error: lenErr }, 400);
+
+  const upcoming = await env.DB.prepare(
+    "SELECT COUNT(*) AS n FROM meetings WHERE club_id = ? AND date >= date('now')"
+  ).bind(club.id).first();
+  if ((upcoming?.n || 0) >= MAX_UPCOMING_MEETINGS)
+    return json({ error: `A club can have at most ${MAX_UPCOMING_MEETINGS} upcoming meetings. Delete some before adding more.` }, 400);
+
   const result = await env.DB.prepare(
     `INSERT INTO meetings (club_id, meeting_type, date, time, end_time, location_name, address, address_line2, city, state, country, notes)
      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
@@ -87,6 +97,8 @@ export async function onRequestPut({ request, env }) {
   if (!body.id) return json({ error: 'id is required' }, 400);
   if (body.date && !/^\d{4}-\d{2}-\d{2}$/.test(body.date))
     return json({ error: 'Valid date (YYYY-MM-DD) is required' }, 400);
+  const lenErr = validateMeetingLengths(body);
+  if (lenErr) return json({ error: lenErr }, 400);
 
   const owned = await env.DB.prepare(
     `SELECT m.id FROM meetings m JOIN clubs c ON c.id = m.club_id

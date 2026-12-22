@@ -3,21 +3,21 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>My Club — CubingClubs.net</title>
+<title>My Club | CubingClubs.net</title>
 <link rel="manifest" href="/manifest.json" />
 <meta name="theme-color" content="#1A56DB" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-title" content="CubingClubs.net" />
 <link rel="icon" href="/logo.png" type="image/png" />
 <link rel="apple-touch-icon" href="/logo.png" />
-<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet" />
+<link href="/fonts/fonts.css" rel="stylesheet" />
 <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
 <style>
   *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
   :root {
     --brand: #1A56DB; --brand-dark: #1240A8; --brand-light: #EBF1FD;
     --bg: #F6F7F9; --surface: #FFFFFF; --border: #E4E7EC;
-    --text: #111827; --text-2: #4B5563; --text-3: #9CA3AF;
+    --text: #111827; --text-2: #4B5563; --text-3: #6B7280;
     --success: #16A34A; --success-light: #DCFCE7;
     --warn: #D97706; --warn-light: #FEF3C7;
     --danger: #DC2626; --danger-light: #FEE2E2;
@@ -91,6 +91,7 @@
   .logo-upload-row { display: flex; align-items: flex-start; gap: 1rem; }
   .logo-preview { width: 72px; height: 72px; border-radius: 10px; object-fit: cover; border: 1px solid var(--border); background: var(--bg); flex-shrink: 0; display: flex; align-items: center; justify-content: center; color: var(--text-3); font-size: 24px; overflow: hidden; }
   .logo-preview img { width: 100%; height: 100%; object-fit: cover; }
+  .logo-preview:empty::before { content: ''; width: 24px; height: 24px; background: currentColor; -webkit-mask: url("data:image/svg+xml,%3Csvg width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'%3E%3Crect x='3' y='3' width='18' height='18' rx='2'/%3E%3Ccircle cx='9' cy='9' r='2'/%3E%3Cpath d='m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21'/%3E%3C/svg%3E") center/contain no-repeat; mask: url("data:image/svg+xml,%3Csvg width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'%3E%3Crect x='3' y='3' width='18' height='18' rx='2'/%3E%3Ccircle cx='9' cy='9' r='2'/%3E%3Cpath d='m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21'/%3E%3C/svg%3E") center/contain no-repeat; }
   .logo-upload-controls { flex: 1; display: flex; flex-direction: column; gap: 8px; }
   .logo-dropzone {
     border: 2px dashed var(--border); border-radius: 10px; padding: 16px;
@@ -105,11 +106,12 @@
   .logo-hint { font-size: 11px; color: var(--text-3); }
 
   /* Club photo */
-  .club-photo-wrap { position: relative; display: inline-block; cursor: pointer; border-radius: 10px; overflow: hidden; border: 1px solid var(--border); background: var(--bg); }
+  .club-photo-wrap { position: relative; display: inline-block; padding: 0; font: inherit; color: inherit; cursor: pointer; border-radius: 10px; overflow: hidden; border: 1px solid var(--border); background: var(--bg); }
   .club-photo-wrap img { display: block; max-width: 100%; max-height: 220px; object-fit: cover; border-radius: 10px; transition: filter 0.2s; }
   .club-photo-wrap:hover img { filter: brightness(0.82); }
   .club-photo-overlay { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; opacity: 0; transition: opacity 0.2s; }
-  .club-photo-wrap:hover .club-photo-overlay { opacity: 1; }
+  .club-photo-wrap:hover .club-photo-overlay, .club-photo-wrap:focus-visible .club-photo-overlay { opacity: 1; }
+  .club-photo-wrap:focus-visible { outline: 3px solid var(--brand); outline-offset: 3px; }
   .club-photo-overlay-text { background: rgba(0,0,0,0.55); color: #fff; font-size: 13px; font-weight: 600; padding: 6px 14px; border-radius: 6px; }
   .photo-lightbox { position: fixed; inset: 0; background: rgba(0,0,0,0.85); z-index: 1000; display: flex; align-items: center; justify-content: center; padding: 1rem; }
   .photo-lightbox img { max-width: 90vw; max-height: 85vh; object-fit: contain; border-radius: 10px; box-shadow: 0 20px 60px rgba(0,0,0,0.4); }
@@ -253,6 +255,11 @@
   .login-field { display: flex; flex-direction: column; gap: 5px; margin-bottom: 1rem; }
   .login-error { font-size: 13px; color: var(--danger); margin-bottom: 0.75rem; display: none; }
   .login-error.visible { display: block; }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+  }
+  /* Very narrow screens and 200% zoom: let the header wrap instead of cutting off. */
+  @media (max-width: 300px) { header { flex-wrap: wrap; height: auto; min-height: var(--header-h); padding-block: 0.5rem; row-gap: 0.25rem; } }
 </style>
 </head>
 <body>
@@ -265,8 +272,8 @@
   <nav id="main-nav">
     <a href="/">Clubs</a>
     <div class="nav-divider"></div>
-    <a href="/dashboard" class="active header-cta-outline">Log In</a>
-    <a href="/signup" class="header-cta">Sign Up</a>
+    <a href="/dashboard" class="active header-cta-outline">Log in</a>
+    <a href="/signup" class="header-cta">Sign up</a>
   </nav>
 </header>
 
@@ -284,8 +291,8 @@
       <input type="password" id="login-password" placeholder="••••••••" autocomplete="current-password" />
     </div>
     <div class="login-error" id="login-error"></div>
-    <div class="cf-turnstile" data-sitekey="0x4AAAAAADkqbfSQTQ0zY-QO" data-theme="light" style="margin-bottom:1rem;" data-callback="onLoginTurnstileReady" data-expired-callback="onLoginTurnstileExpired"></div>
-    <button class="btn btn-primary" id="login-btn" style="width:100%;justify-content:center;" onclick="doLogin()" disabled>Log In</button>
+    <div class="cf-turnstile" data-sitekey="0x4AAAAAADkqbfSQTQ0zY-QO" data-theme="light" style="margin-bottom:1rem;" data-callback="onLoginTurnstileReady" data-expired-callback="onLoginTurnstileExpired" data-error-callback="onLoginTurnstileError"></div>
+    <button class="btn btn-primary" id="login-btn" style="width:100%;justify-content:center;" onclick="doLogin()" disabled>Log in</button>
     <div class="auth-switch" style="margin-top:0.75rem;"><a href="/forgot-password" style="color:var(--text-3);font-size:13px;">Forgot password?</a></div>
     <div class="auth-switch">Don't have an account? <a href="/signup">Sign up</a></div>
   </div>
@@ -349,7 +356,7 @@
 
   <!-- BASIC INFO -->
   <div class="card">
-    <div class="card-title">Basic Info</div>
+    <div class="card-title">Basic info</div>
     <div class="field-grid">
       <div class="field full">
         <label for="f-name">Club Name <span class="req" title="Required to submit">*</span></label>
@@ -394,19 +401,19 @@
         </label>
       </div>
       <div class="field full" id="school-type-row" style="display:none;">
-        <label for="f-school_type">School Type</label>
+        <label for="f-school_type">School type</label>
         <select id="f-school_type" style="font-family:'DM Sans',sans-serif;font-size:14px;padding:8px 11px;border:1px solid var(--border);border-radius:8px;background:var(--bg);color:var(--text);outline:none;width:100%;cursor:pointer;">
           <option value="">Select type…</option>
           <option value="k12">K-12</option>
-          <option value="elementary">Elementary School</option>
-          <option value="middle">Middle School</option>
-          <option value="high">High School</option>
+          <option value="elementary">Elementary school</option>
+          <option value="middle">Middle school</option>
+          <option value="high">High school</option>
           <option value="college">College / University</option>
         </select>
       </div>
-      <div class="field-hint full" style="grid-column:1/-1;margin-top:-0.5rem;">Address is used to place your club on the map and is the default meeting location — it pre-fills your Meeting Defaults automatically.</div>
+      <div class="field-hint full" style="grid-column:1/-1;margin-top:-0.5rem;">Address is used to place your club on the map and is the default meeting location. It pre-fills your Meeting Defaults automatically.</div>
       <div class="field full" style="border-top:1px solid var(--border);padding-top:1rem;margin-top:0.25rem;">
-        <label for="f-slug">Profile Page URL</label>
+        <label for="f-slug">Profile page URL</label>
         <div class="slug-prefix-row">
           <span class="slug-prefix">cubingclubs.net/</span>
           <input type="text" id="f-slug" placeholder="your-club-name" autocomplete="off" oninput="sanitizeSlug(this)" />
@@ -418,9 +425,9 @@
 
   <!-- LOGO -->
   <div class="card">
-    <div class="card-title">Club Logo</div>
+    <div class="card-title">Club logo</div>
     <div class="logo-upload-row">
-      <div class="logo-preview" id="logo-preview">☁</div>
+      <div class="logo-preview" id="logo-preview"></div>
       <div class="logo-upload-controls">
         <div class="logo-dropzone" id="logo-dropzone">
           <label class="logo-dropzone-label" for="logo-file-input">
@@ -429,19 +436,19 @@
           </label>
           <input type="file" id="logo-file-input" accept="image/*" onchange="handleLogoFile(this.files[0])" />
         </div>
-        <span class="logo-hint">JPG, PNG, GIF — max 2MB. Resized to 200×200 automatically.</span>
+        <span class="logo-hint">JPG, PNG or GIF, max 2MB. Resized to 200×200 automatically.</span>
       </div>
     </div>
   </div>
 
   <!-- CLUB PHOTO -->
   <div class="card">
-    <div class="card-title">Club Photo</div>
+    <div class="card-title">Club photo</div>
     <div id="club-photo-display" style="margin-bottom:1rem;display:none;">
-      <div class="club-photo-wrap" onclick="openPhotoLightbox()">
+      <button type="button" class="club-photo-wrap" onclick="openPhotoLightbox()">
         <img id="club-photo-img" src="" alt="Club photo" />
-        <div class="club-photo-overlay"><span class="club-photo-overlay-text">View full size</span></div>
-      </div>
+        <span class="club-photo-overlay"><span class="club-photo-overlay-text">View full size</span></span>
+      </button>
       <button class="btn btn-ghost btn-sm" style="margin-top:8px;" onclick="removePhoto()">Remove photo</button>
     </div>
     <div class="logo-dropzone" id="photo-dropzone">
@@ -451,12 +458,12 @@
       </label>
       <input type="file" id="photo-file-input" accept="image/*" onchange="handlePhotoFile(this.files[0])" />
     </div>
-    <span class="logo-hint" style="display:block;margin-top:8px;">JPG, PNG — max 4MB. Displayed on your club's public profile page.</span>
+    <span class="logo-hint" style="display:block;margin-top:8px;">JPG or PNG, max 4MB. Displayed on your club's public profile page.</span>
   </div>
 
   <!-- Photo lightbox -->
-  <div class="photo-lightbox" id="photo-lightbox" style="display:none;" onclick="if(event.target===this)closePhotoLightbox()">
-    <button class="photo-lightbox-close" onclick="closePhotoLightbox()" aria-label="Close photo">✕</button>
+  <div class="photo-lightbox" id="photo-lightbox" style="display:none;" data-backdrop="closePhotoLightbox">
+    <button class="photo-lightbox-close" onclick="closePhotoLightbox()" aria-label="Close photo"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
     <img id="photo-lightbox-img" src="" alt="Club photo" />
   </div>
 
@@ -470,7 +477,7 @@
         <input type="text" id="f-website" placeholder="yourclub.com" />
       </div>
       <div class="field">
-        <label for="f-contact">Contact Email</label>
+        <label for="f-contact">Contact email</label>
         <input type="email" id="f-contact" placeholder="club@example.com" />
       </div>
       <div class="field">
@@ -486,7 +493,7 @@
 
   <!-- SOCIALS -->
   <div class="card">
-    <div class="card-title">Social Media</div>
+    <div class="card-title">Social media</div>
     <div class="field-grid">
 
       <div class="field">
@@ -577,14 +584,14 @@
 
     <!-- Email -->
     <div class="card">
-      <div class="card-title">Email Address</div>
+      <div class="card-title">Email address</div>
       <div class="acc-email-row">
         <span class="acc-email-addr" id="acc-current-email"></span>
         <span class="verified-chip" id="acc-verified-chip"></span>
       </div>
       <div class="field-grid">
         <div class="field full">
-          <label for="acc-new-email">New Email Address</label>
+          <label for="acc-new-email">New email address</label>
           <input type="email" id="acc-new-email" placeholder="new@example.com" autocomplete="email" />
         </div>
         <div class="field full">
@@ -594,27 +601,27 @@
       </div>
       <div class="form-footer" style="margin-top:1rem;">
         <div>
-          <div class="save-msg" id="email-change-msg">Email sent! It may take a few moments to appear in your inbox — check the spam folder.</div>
+          <div class="save-msg" id="email-change-msg">Email sent! It may take a few moments to appear in your inbox. Check the spam folder too.</div>
           <div class="error-msg" id="email-change-err"></div>
         </div>
-        <button class="btn btn-primary" onclick="requestEmailChange()">Request Change</button>
+        <button class="btn btn-primary" onclick="requestEmailChange()">Request change</button>
       </div>
     </div>
 
     <!-- Password -->
     <div class="card">
-      <div class="card-title">Change Password</div>
+      <div class="card-title">Change password</div>
       <div class="field-grid">
         <div class="field full">
-          <label for="pw-current">Current Password</label>
+          <label for="pw-current">Current password</label>
           <input type="password" id="pw-current" placeholder="••••••••" autocomplete="current-password" />
         </div>
         <div class="field">
-          <label for="pw-new">New Password</label>
+          <label for="pw-new">New password</label>
           <input type="password" id="pw-new" placeholder="At least 8 characters" autocomplete="new-password" />
         </div>
         <div class="field">
-          <label for="pw-confirm">Confirm New Password</label>
+          <label for="pw-confirm">Confirm new password</label>
           <input type="password" id="pw-confirm" placeholder="••••••••" autocomplete="new-password" />
         </div>
       </div>
@@ -623,7 +630,7 @@
           <div class="save-msg" id="pw-change-msg">Password changed successfully!</div>
           <div class="error-msg" id="pw-change-err"></div>
         </div>
-        <button class="btn btn-primary" onclick="changePassword()">Change Password</button>
+        <button class="btn btn-primary" onclick="changePassword()">Change password</button>
       </div>
     </div>
 
@@ -635,37 +642,37 @@
           <div style="font-size:14px;font-weight:500;color:var(--text);">Club status updates</div>
           <div style="font-size:12px;color:var(--text-3);margin-top:2px;">Get a push notification when your club is approved or denied.</div>
         </div>
-        <button class="btn btn-ghost" id="owner-notify-btn" onclick="toggleOwnerNotifications()" style="display:none;">Enable Notifications</button>
+        <button class="btn btn-ghost" id="owner-notify-btn" onclick="toggleOwnerNotifications()" style="display:none;">Enable notifications</button>
       </div>
     </div>
 
     <!-- Delete Account -->
     <div class="card" style="border-color: var(--danger);">
-      <div class="card-title" style="color:var(--danger);">Danger Zone</div>
+      <div class="card-title" style="color:var(--danger);">Danger zone</div>
       <p style="font-size:13px;color:var(--text-2);margin-bottom:1rem;">Permanently delete your account, club, and all data. This cannot be undone.</p>
-      <button class="btn" style="background:var(--danger-light);color:var(--danger);border:1px solid #fca5a5;" onclick="openDeleteAccount()">Delete My Account</button>
+      <button class="btn" style="background:var(--danger-light);color:var(--danger);border:1px solid #fca5a5;" onclick="openDeleteAccount()">Delete my account</button>
     </div>
 
   </div><!-- /tab-account -->
 
   <!-- Delete Account Modal -->
-  <div class="modal-overlay" id="delete-account-modal" style="display:none;" onclick="if(event.target===this)closeDeleteAccount()">
+  <div class="modal-overlay" id="delete-account-modal" style="display:none;" data-backdrop="closeDeleteAccount">
     <div class="modal">
       <div class="modal-header">
-        <h3>Delete Account</h3>
-        <button class="modal-close" onclick="closeDeleteAccount()">✕</button>
+        <h3>Delete account</h3>
+        <button aria-label="Close" class="modal-close" onclick="closeDeleteAccount()"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
       </div>
       <div class="modal-body">
         <p style="font-size:14px;color:var(--text-2);margin-bottom:1rem;">This will permanently delete your account, your club listing, and all meetings. Enter your password to confirm.</p>
         <div class="field">
-          <label>Current Password</label>
+          <label>Current password</label>
           <input type="password" id="delete-account-pw" placeholder="••••••••" autocomplete="current-password" />
         </div>
         <div class="error-msg" id="delete-account-err" style="margin-top:0.75rem;"></div>
       </div>
       <div class="modal-footer">
         <button class="btn btn-ghost" onclick="closeDeleteAccount()">Cancel</button>
-        <button class="btn" id="delete-account-btn" style="background:var(--danger);color:#fff;" onclick="confirmDeleteAccount()">Delete My Account</button>
+        <button class="btn" id="delete-account-btn" style="background:var(--danger);color:#fff;" onclick="confirmDeleteAccount()">Delete my account</button>
       </div>
     </div>
   </div>
@@ -676,19 +683,19 @@
     <!-- Defaults card -->
     <div class="card">
       <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:0.25rem;">
-        <div class="card-title" style="margin-bottom:0;">Meeting Defaults</div>
-        <button class="btn btn-primary btn-sm" onclick="saveDefaults()">Save Defaults</button>
+        <div class="card-title" style="margin-bottom:0;">Meeting defaults</div>
+        <button class="btn btn-primary btn-sm" onclick="saveDefaults()">Save defaults</button>
       </div>
       <p style="font-size:13px;color:var(--text-3);margin-bottom:1rem;">These pre-fill the Add Meeting form.</p>
       <div class="error-msg" id="defaults-error" style="margin-bottom:0.5rem;"></div>
       <div class="success-msg visible" id="defaults-msg" style="display:none;margin-bottom:0.5rem;">Defaults saved!</div>
       <div class="field-grid">
         <div class="field">
-          <label>Default Start Time</label>
+          <label>Default start time</label>
           <input type="time" id="f-def_time" />
         </div>
         <div class="field">
-          <label>Default End Time</label>
+          <label>Default end time</label>
           <input type="time" id="f-def_end_time" />
         </div>
         <div class="field full">
@@ -696,7 +703,7 @@
           <input type="text" id="d-location_name" placeholder="e.g. School Library, Room 204…" />
         </div>
         <div class="field full">
-          <label>Default Address</label>
+          <label>Default address</label>
           <div class="addr-wrap">
             <input type="text" id="d-address" placeholder="Start typing to search…" autocomplete="off"
               oninput="addrInput(this.value,'d')" onkeydown="addrKey(event,'d')" onblur="addrBlur('d')" />
@@ -725,7 +732,7 @@
     <!-- Meetings list -->
     <div class="card">
       <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem;">
-        <div class="card-title" style="margin-bottom:0;">Scheduled Meetings</div>
+        <div class="card-title" style="margin-bottom:0;">Scheduled meetings</div>
         <button class="btn btn-primary btn-sm" onclick="openMeetingModal()">+ Add Meeting</button>
       </div>
       <div id="meetings-upcoming"></div>
@@ -738,16 +745,16 @@
   </div><!-- /tab-meetings -->
 
   <!-- Add/Edit Meeting Modal -->
-  <div class="modal-overlay" id="meeting-modal" style="display:none;" onclick="if(event.target===this)closeMeetingModal()">
+  <div class="modal-overlay" id="meeting-modal" style="display:none;" data-backdrop="closeMeetingModal">
     <div class="modal">
       <div class="modal-header">
-        <h3 id="modal-title">Add Meeting</h3>
-        <button class="modal-close" onclick="closeMeetingModal()">✕</button>
+        <h3 id="modal-title">Add meeting</h3>
+        <button aria-label="Close" class="modal-close" onclick="closeMeetingModal()"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
       </div>
       <div class="modal-body">
         <div class="field-grid">
           <div class="field full">
-            <label>Meeting Type</label>
+            <label>Meeting type</label>
             <input type="text" id="m-meeting_type" placeholder="e.g. Club Meeting, Beginner Lesson, Bingo Night…" list="meeting-type-suggestions" />
             <datalist id="meeting-type-suggestions">
               <option value="Club Meeting">
@@ -764,7 +771,7 @@
             <input type="date" id="m-date" />
           </div>
           <div class="field">
-            <label>Start Time</label>
+            <label>Start time</label>
             <input type="time" id="m-time" />
           </div>
           <div class="field">
@@ -808,7 +815,7 @@
       </div>
       <div class="modal-footer">
         <button class="btn btn-ghost" onclick="closeMeetingModal()">Cancel</button>
-        <button class="btn btn-primary" id="modal-save-btn" onclick="saveMeeting()">Save Meeting</button>
+        <button class="btn btn-primary" id="modal-save-btn" onclick="saveMeeting()">Save meeting</button>
       </div>
     </div>
   </div>
@@ -816,7 +823,7 @@
 
 <!-- FOOTER -->
 <footer style="background:var(--surface);border-top:1px solid var(--border);padding:1.1rem 2rem;display:flex;align-items:center;gap:1rem;flex-wrap:wrap;">
-  <span style="font-size:12px;color:var(--text-3);">&copy; 2026 CubingClubs.net &mdash; <a href="/privacy-policy" style="color:var(--brand);text-decoration:none;">Privacy Policy</a></span>
+  <span style="font-size:12px;color:var(--text-3);">&copy; 2026 CubingClubs.net · <a href="/privacy-policy" style="color:var(--brand);text-decoration:underline;">Privacy policy</a></span>
   <div style="display:flex;align-items:center;gap:10px;margin-left:auto;flex-wrap:wrap;">
     <a href="mailto:cubingclubs@gmail.com" title="Email us" style="color:var(--text-3);display:flex;align-items:center;transition:color 0.15s;" onmouseover="this.style.color='#EA4335'" onmouseout="this.style.color='var(--text-3)'">
       <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor"><path d="M20 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z"/></svg>
@@ -836,16 +843,16 @@
 </footer>
 <div id="save-validation-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.6);z-index:700;align-items:center;justify-content:center;padding:1rem;">
   <div style="background:var(--surface);border-radius:16px;max-width:460px;width:100%;padding:2.25rem 2rem 2rem;box-shadow:0 24px 80px rgba(0,0,0,0.3);position:relative;text-align:center;">
-    <div style="font-size:2.5rem;margin-bottom:1rem;">⚠️</div>
+    <div style="margin-bottom:1rem;"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="var(--warn)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></svg></div>
     <div style="font-family:'Space Grotesk',sans-serif;font-size:20px;font-weight:700;margin-bottom:0.75rem;" id="save-validation-title">Before you save…</div>
     <p style="font-size:15px;color:var(--text-2);line-height:1.65;margin-bottom:1.5rem;" id="save-validation-msg"></p>
     <button onclick="document.getElementById('save-validation-modal').style.display='none'" class="btn btn-primary" style="width:100%;justify-content:center;">Got it</button>
   </div>
 </div>
 
-<div id="report-modal-dash" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.45);z-index:600;align-items:center;justify-content:center;padding:1rem;" onclick="if(event.target===this)this.style.display='none'">
+<div id="report-modal-dash" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.45);z-index:600;align-items:center;justify-content:center;padding:1rem;" data-backdrop="hide">
   <div style="background:var(--surface);border-radius:12px;max-width:420px;width:100%;padding:1.75rem;box-shadow:0 20px 60px rgba(0,0,0,0.2);position:relative;">
-    <button onclick="document.getElementById('report-modal-dash').style.display='none'" style="position:absolute;top:1rem;right:1rem;background:none;border:none;font-size:20px;color:var(--text-3);cursor:pointer;line-height:1;">✕</button>
+    <button aria-label="Close" onclick="document.getElementById('report-modal-dash').style.display='none'" style="position:absolute;top:1rem;right:1rem;background:none;border:none;font-size:20px;color:var(--text-3);cursor:pointer;line-height:1;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
     <div style="font-family:'Space Grotesk',sans-serif;font-size:17px;font-weight:700;margin-bottom:0.75rem;">Notice an issue?</div>
     <p style="font-size:14px;color:var(--text-2);line-height:1.6;">Report it to us at <a href="mailto:cubingclubs@gmail.com" style="color:var(--brand);font-weight:600;">cubingclubs@gmail.com</a></p>
   </div>
@@ -890,7 +897,7 @@ function addrShow(features, prefix) {
     const p = f.properties;
     const main = [p.housenumber, p.street || p.name].filter(Boolean).join(' ') || p.name || '';
     const sub = [p.city || p.town || p.village || p.county, p.state, p.country].filter(Boolean).join(', ');
-    return `<div class="addr-suggestion" data-i="${i}" onmousedown="addrPick(event,${i},'${prefix}')">
+    return `<div class="addr-suggestion" data-i="${i}" data-p="${prefix}" onmousedown="addrPick(event,${i},this.dataset.p)">
       <div class="addr-suggestion-main">${esc2(main)}</div>
       ${sub ? `<div class="addr-suggestion-sub">${esc2(sub)}</div>` : ''}
     </div>`;
@@ -963,8 +970,8 @@ function showLogin() {
   document.getElementById("main-nav").innerHTML = `
     <a href="/">Clubs</a>
     <div class="nav-divider"></div>
-    <a href="/dashboard" class="active header-cta-outline">Log In</a>
-    <a href="/signup" class="header-cta">Sign Up</a>`;
+    <a href="/dashboard" class="active header-cta-outline">Log in</a>
+    <a href="/signup" class="header-cta">Sign up</a>`;
 }
 
 let _currentUser = null;
@@ -978,8 +985,8 @@ function showDashboard(user, club) {
   document.getElementById("main-nav").innerHTML = `
     <a href="/">Clubs</a>
     <div class="nav-divider"></div>
-    <a href="/dashboard" class="active header-cta-outline">My Club</a>
-    <a href="#" class="header-cta" onclick="event.preventDefault();doLogout()">Log Out</a>`;
+    <a href="/dashboard" class="active header-cta-outline">My club</a>
+    <a href="#" class="header-cta" onclick="event.preventDefault();doLogout()">Log out</a>`;
 
   // Verification banner
   if (!user.email_verified) {
@@ -991,10 +998,10 @@ function showDashboard(user, club) {
   const chip = document.getElementById("acc-verified-chip");
   if (user.email_verified) {
     chip.className = "verified-chip yes";
-    chip.textContent = "✓ Verified";
+    chip.textContent = "Verified";
   } else {
     chip.className = "verified-chip no";
-    chip.textContent = "⚠ Not verified";
+    chip.textContent = "Not verified";
   }
 
   // A club with no submitted_at is a draft: saved, but never sent for review.
@@ -1035,13 +1042,13 @@ function showDashboard(user, club) {
 
     const badge = document.getElementById("approval-badge");
     if (!club.submitted_at) {
-      badge.innerHTML = `<span class="status-badge pending"><span class="status-dot"></span>Draft — saved, not submitted yet</span>`;
+      badge.innerHTML = `<span class="status-badge pending"><span class="status-dot"></span>Draft: saved, not submitted yet</span>`;
     } else if (club.approved) {
-      badge.innerHTML = `<span class="status-badge approved"><span class="status-dot"></span>Approved — visible on directory</span>`;
+      badge.innerHTML = `<span class="status-badge approved"><span class="status-dot"></span>Approved and visible on the directory</span>`;
     } else if (club.denial_message) {
-      badge.innerHTML = `<span class="status-badge denied"><span class="status-dot"></span>Not Approved — ${esc2(club.denial_message)}</span>`;
+      badge.innerHTML = `<span class="status-badge denied"><span class="status-dot"></span>Not approved: ${esc2(club.denial_message)}</span>`;
     } else {
-      badge.innerHTML = `<span class="status-badge pending"><span class="status-dot"></span>Pending approval — not yet visible on directory</span>`;
+      badge.innerHTML = `<span class="status-badge pending"><span class="status-dot"></span>Pending approval, not yet on the directory</span>`;
     }
 
     const toggle = document.getElementById("visibility-toggle");
@@ -1072,14 +1079,14 @@ async function resendVerification() {
     const res = await fetch("/api/auth/resend-verification", { method: "POST", credentials: "include" });
     const data = await res.json();
     if (res.ok) {
-      bannerText.innerHTML = '<strong>Email sent!</strong> It may take a few moments for it to appear in your inbox — make sure to check the spam folder.';
+      bannerText.innerHTML = '<strong>Email sent!</strong> It may take a few moments for it to appear in your inbox. Check the spam folder too.';
       btn.textContent = "Resend email";
       setTimeout(() => { btn.disabled = false; }, 30000);
     } else if (data.error === 'daily_limit') {
       bannerText.innerHTML = 'Unable to send email, try again tomorrow or reach out to <a href="mailto:cubingclubs@gmail.com" style="color:inherit;font-weight:600;">cubingclubs@gmail.com</a>';
       btn.disabled = false; btn.textContent = "Resend email";
     } else {
-      bannerText.innerHTML = `<strong>Verify your email address</strong> ${data.error || 'Error sending email.'}`;
+      bannerText.innerHTML = `<strong>Verify your email address</strong> ${esc2(data.error || 'Error sending email.')}`;
       setTimeout(() => { btn.disabled = false; btn.textContent = "Resend email"; }, 5000);
     }
   } catch {
@@ -1144,7 +1151,7 @@ async function changePassword() {
 
 function setLogoPreview(src) {
   const preview = document.getElementById("logo-preview");
-  preview.innerHTML = `<img src="${src}" alt="Logo" onerror="this.parentElement.textContent='☁'" />`;
+  preview.innerHTML = `<img src="${esc2(src)}" alt="Logo" onerror="this.remove()" />`;
 }
 
 function setClubPhoto(src) {
@@ -1231,7 +1238,7 @@ async function confirmDeleteAccount() {
     body: JSON.stringify({ password: pw })
   });
   const data = await res.json();
-  btn.disabled = false; btn.textContent = 'Delete My Account';
+  btn.disabled = false; btn.textContent = 'Delete my account';
   if (!res.ok) { errEl.textContent = data.error; errEl.classList.add('visible'); return; }
   window.location.href = '/';
 }
@@ -1327,8 +1334,15 @@ function onLoginTurnstileExpired() {
   if (btn) btn.disabled = true;
 }
 
+function onLoginTurnstileError() {
+  const err = document.getElementById("login-error");
+  err.textContent = "Human verification could not load. Refresh the page and try again.";
+  err.classList.add("visible");
+}
 async function doLogin() {
   const btn = document.getElementById("login-btn");
+  // Enter reaches here too; wait for the captcha like the button does.
+  if (btn.disabled) return;
   const err = document.getElementById("login-error");
   const email = document.getElementById("login-email").value.trim();
   const password = document.getElementById("login-password").value;
@@ -1341,7 +1355,7 @@ async function doLogin() {
     body: JSON.stringify({ email, password, turnstile_token: tsToken })
   });
   const data = await res.json();
-  btn.disabled = false; btn.textContent = "Log In";
+  btn.disabled = false; btn.textContent = "Log in";
   if (!res.ok) {
     err.textContent = data.error; err.classList.add("visible");
     if (typeof turnstile !== 'undefined') turnstile.reset();
@@ -1378,12 +1392,44 @@ let _autosaveTimer = null;
 let _autosaveInFlight = false;
 let _autosavePending = false;
 let _autosaveFails = 0;
+let _autosaveRejected = "";
 
 function setAutosaveStatus(state, text) {
   const el = document.getElementById("autosave-status");
   if (!el) return;
   el.className = "autosave" + (state ? " " + state : "");
   el.innerHTML = text ? `<span class="dot"></span><span>${esc2(text)}</span>` : "";
+}
+
+// Unsaved text is also kept on this device, so a dropped connection or a
+// closed tab loses nothing. Images are left out: they can exceed storage.
+// A draft only comes back if the club hasn't been saved anywhere since.
+function draftKey() { return "cc-draft-" + (_currentUser && _currentUser.id); }
+
+function keepDraft(body) {
+  try {
+    const text = { ...body };
+    delete text.logo_url; delete text.photo_url;
+    localStorage.setItem(draftKey(), JSON.stringify({ base: (_currentClub && _currentClub.updated_at) || null, body: text }));
+  } catch {}
+}
+
+function dropDraft() {
+  try { localStorage.removeItem(draftKey()); } catch {}
+}
+
+function restoreDraft() {
+  let draft = null;
+  try { draft = JSON.parse(localStorage.getItem(draftKey()) || "null"); } catch {}
+  if (!draft || !draft.body) return false;
+  if (draft.base !== ((_currentClub && _currentClub.updated_at) || null)) { dropDraft(); return false; }
+  const b = draft.body;
+  const put = (id, v) => { const el = document.getElementById(id); if (el && typeof v === "string") el.value = v; };
+  TEXT_FIELDS.forEach(f => put("f-" + f, b[f]));
+  put("f-def_time", b.def_time);
+  put("f-def_end_time", b.def_end_time);
+  ['location_name','address','address_line2','city','state','country'].forEach(f => put("d-" + f, b['def_' + f]));
+  return true;
 }
 
 function collectBody() {
@@ -1450,7 +1496,7 @@ async function saveNow() {
   btn.disabled = false; btn.textContent = "Save changes";
 
   if (_autosaveFails > before || _dirty) {
-    err.textContent = "Couldn't save. Check your connection and try again.";
+    err.textContent = _autosaveRejected || "Couldn't save. Check your connection and try again.";
     err.classList.add("visible");
     return;
   }
@@ -1470,7 +1516,7 @@ function renderSubmitBlock() {
   const missing = missingForSubmission(collectBody());
   document.getElementById("submit-checklist").innerHTML = SUBMIT_REQUIREMENTS.map(label => {
     const ok = !missing.includes(label);
-    return `<li class="${ok ? 'done' : 'todo'}"><span class="mark">${ok ? '✓' : '!'}</span><span>${esc2(label)}</span></li>`;
+    return `<li class="${ok ? 'done' : 'todo'}"><span class="mark">${ok ? CHECK_ICON : '!'}</span><span>${esc2(label)}</span></li>`;
   }).join("");
 
   const ready = missing.length === 0;
@@ -1497,6 +1543,7 @@ async function autosave() {
   if (photo !== undefined && photo === _sentPhoto) delete body.photo_url;
 
   _autosaveInFlight = true;
+  keepDraft(body);
   setAutosaveStatus("saving", "Saving...");
   try {
     const res = await fetch("/api/club/autosave", {
@@ -1505,7 +1552,11 @@ async function autosave() {
       body: JSON.stringify(body)
     });
     const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(data.error || "save failed");
+    if (!res.ok) {
+      const e = new Error(data.error || "save failed");
+      e.status = res.status;
+      throw e;
+    }
 
     if (data.club) {
       _currentClub = data.club;
@@ -1513,16 +1564,25 @@ async function autosave() {
     }
     _dirty = false;
     _autosaveFails = 0;
+    _autosaveRejected = "";
+    dropDraft();
     if (logo !== undefined) _sentLogo = logo;
     if (photo !== undefined) _sentPhoto = photo;
     setAutosaveStatus("saved", "Saved");
     const hint = document.getElementById("slug-hint");
     if (hint && data.slug_warning) hint.textContent = data.slug_warning;
   } catch (err) {
+    // A 400 is a field the server will not accept (a link or name rule), not
+    // a network problem: say what it is and wait for the next edit.
+    if (err.status === 400) {
+      _autosaveRejected = err.message;
+      setAutosaveStatus("failed", "Not saved: " + err.message);
+      return;
+    }
     _autosaveFails++;
     setAutosaveStatus("failed", _autosaveFails < 3
       ? "Couldn't save, retrying..."
-      : "Not saving. Check your connection and keep this tab open.");
+      : "Not saved yet. Kept on this device; it saves when you're back online.");
     if (_autosaveFails < 3) setTimeout(autosave, 4000);
   } finally {
     _autosaveInFlight = false;
@@ -1559,6 +1619,12 @@ function wireAutosave() {
   tab.addEventListener("input", onEdit);
   tab.addEventListener("change", onEdit);
   tab.addEventListener("blur", flushAutosave, true);
+  window.addEventListener("online", () => {
+    if (!_dirty || _autosaveInFlight) return;
+    _autosaveFails = 0;
+    autosave();
+  });
+  if (restoreDraft()) scheduleAutosave();
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "hidden") flushAutosave();
   });
@@ -1633,7 +1699,7 @@ async function submitClub() {
 
   if (data.first_submission) {
     const badge = document.getElementById('approval-badge');
-    badge.innerHTML = `<span class="status-badge pending"><span class="status-dot"></span>Pending approval — not yet visible on directory</span>`;
+    badge.innerHTML = `<span class="status-badge pending"><span class="status-dot"></span>Pending approval, not yet on the directory</span>`;
     if (!document.getElementById('submission-banner')) {
       const banner = document.createElement('div');
       banner.className = 'approval-pending-banner';
@@ -1747,27 +1813,39 @@ function meetingDateLabel(dateStr) {
   return { dayName, dateDisp, label, isPast: diff < 0 };
 }
 
+const CHECK_ICON = '<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
+
 function renderMeetingRow(m, isPast) {
   const { dayName, dateDisp, label } = meetingDateLabel(m.date);
   const timeStr = m.time ? fmt12(m.time) + (m.end_time ? ' – ' + fmt12(m.end_time) : '') : '';
   const loc = [m.address, m.city, m.state].filter(Boolean).join(', ');
+  _meetingsById.set(String(m.id), m);
   return `
     <div class="meeting-row">
       <div class="meeting-row-info">
-        <div style="font-weight:600;font-size:14px;">${m.meeting_type || 'Meeting'} <span style="font-size:12px;font-weight:400;color:var(--text-3);">${isPast ? dateDisp : label}</span></div>
-        <div style="font-size:13px;color:var(--text-2);">${dayName}, ${dateDisp}${timeStr ? ' · ' + timeStr : ''}${loc ? ' · ' + loc : ''}</div>
-        ${m.notes ? `<div style="font-size:12px;color:var(--text-3);margin-top:2px;">${m.notes}</div>` : ''}
+        <div style="font-weight:600;font-size:14px;">${esc2(m.meeting_type || 'Meeting')} <span style="font-size:12px;font-weight:400;color:var(--text-3);">${esc2(isPast ? dateDisp : label)}</span></div>
+        <div style="font-size:13px;color:var(--text-2);">${esc2(dayName + ', ' + dateDisp + (timeStr ? ' · ' + timeStr : '') + (loc ? ' · ' + loc : ''))}</div>
+        ${m.notes ? `<div style="font-size:12px;color:var(--text-3);margin-top:2px;">${esc2(m.notes)}</div>` : ''}
       </div>
       <div class="meeting-row-actions">
-        <button class="btn btn-ghost btn-sm" onclick="openMeetingModal(${JSON.stringify(m).replace(/"/g,'&quot;')})">Edit</button>
-        <button class="btn btn-danger btn-sm" onclick="deleteMeeting(${m.id})">Delete</button>
+        <button class="btn btn-ghost btn-sm" data-meeting-edit="${Number(m.id)}">Edit</button>
+        <button class="btn btn-danger btn-sm" data-meeting-delete="${Number(m.id)}">Delete</button>
       </div>
     </div>`;
+}
+
+const _meetingsById = new Map();
+function meetingListClick(e) {
+  const edit = e.target.closest('[data-meeting-edit]');
+  if (edit) return openMeetingModal(_meetingsById.get(edit.dataset.meetingEdit));
+  const del = e.target.closest('[data-meeting-delete]');
+  if (del) deleteMeeting(Number(del.dataset.meetingDelete));
 }
 
 async function loadMeetings() {
   const upcomingEl = document.getElementById('meetings-upcoming');
   const pastEl = document.getElementById('meetings-past');
+  upcomingEl.onclick = pastEl.onclick = meetingListClick;
   upcomingEl.innerHTML = '<p style="font-size:13px;color:var(--text-3);">Loading…</p>';
   pastEl.innerHTML = '';
 
@@ -1779,7 +1857,7 @@ async function loadMeetings() {
     const upData = await upRes.json();
     const pastData = await pastRes.json();
 
-    if (!upRes.ok) { upcomingEl.innerHTML = `<p style="color:var(--danger);font-size:13px;">${upData.error || 'Error'}</p>`; return; }
+    if (!upRes.ok) { upcomingEl.innerHTML = `<p style="color:var(--danger);font-size:13px;">${esc2(upData.error || 'Error')}</p>`; return; }
 
     const upcoming = upData.meetings || [];
     const past = (pastData.meetings || []).reverse();
@@ -1858,9 +1936,9 @@ async function saveMeeting() {
     closeMeetingModal();
     loadMeetings();
   } catch (e) {
-    errEl.textContent = 'Unexpected error — please try again.'; errEl.classList.add('visible');
+    errEl.textContent = 'Unexpected error. Please try again.'; errEl.classList.add('visible');
   } finally {
-    btn.disabled = false; btn.textContent = 'Save Meeting';
+    btn.disabled = false; btn.textContent = 'Save meeting';
   }
 }
 
@@ -1895,7 +1973,7 @@ async function initOwnerNotifyBtn() {
 function setOwnerNotifyState(subscribed) {
   const btn = document.getElementById('owner-notify-btn');
   if (!btn) return;
-  btn.textContent = subscribed ? 'Notifications On — Click to Disable' : 'Enable Notifications';
+  btn.textContent = subscribed ? 'Notifications on. Click to disable' : 'Enable Notifications';
   btn.style.background = subscribed ? 'var(--success-light)' : '';
   btn.style.color = subscribed ? 'var(--success)' : '';
   btn.style.borderColor = subscribed ? 'var(--success)' : '';
@@ -1954,6 +2032,18 @@ init();
 // settled. Retry once on restore; wireAutosave is idempotent so this is safe.
 window.addEventListener('pageshow', e => {
   if (e.persisted && !authResolved) init();
+});
+</script>
+<script>
+// Backdrop clicks close overlays (data-backdrop names the close function, or
+// "hide"); each overlay also has a Close button, and Escape hides report dialogs.
+document.addEventListener('click', e => {
+  const fn = e.target.dataset && e.target.dataset.backdrop;
+  if (fn === 'hide') e.target.style.display = 'none';
+  else if (fn && typeof window[fn] === 'function') window[fn]();
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') document.querySelectorAll('[data-backdrop="hide"]').forEach(m => { m.style.display = 'none'; });
 });
 </script>
 </body>

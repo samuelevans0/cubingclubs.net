@@ -2,7 +2,24 @@ name = "globalcubing"
 compatibility_date = "2024-01-01"
 pages_build_output_dir = "public"
 
+# This file holds the live cubingclubs.net deployment settings. For a fork,
+# replace the project name, database names and both database ids with your own.
+
+# Production (top level applies to the production branch).
 [[d1_databases]]
 binding = "DB"
 database_name = "globalcubing"
-database_id = "8a80f346-3d33-4210-aed9-59b693df59e9"  # fill in after: wrangler d1 create globalcubing
+database_id = "8a80f346-3d33-4210-aed9-59b693df59e9"
+
+# Preview deployments get their own database, seeded with public club data by
+# scripts/seed-preview-db.mjs, so a preview URL can never write production data.
+[[env.preview.d1_databases]]
+binding = "DB"
+database_name = "globalcubing-preview"
+database_id = "2ccea1ad-bd9b-4c8b-99a7-a340d6cb63c4"
+
+# Cloudflare's documented always-pass Turnstile test keys, so sign-in works on
+# previews (which write to their own database). Production sets no vars here.
+[env.preview.vars]
+TURNSTILE_SITEKEY = "1x00000000000000000000AA"
+TURNSTILE_SECRET = "1x0000000000000000000000000000000AA"

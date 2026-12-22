@@ -12,10 +12,10 @@ h1{font-size:22px;color:#111827;margin:0 0 10px}
 p{color:#4B5563;font-size:15px;line-height:1.6;margin:0 0 20px}
 .btn{display:block;text-align:center;background:#1A56DB;color:#fff!important;text-decoration:none;padding:14px 24px;border-radius:8px;font-weight:600;font-size:15px;margin-bottom:20px}
 .link{color:#1A56DB;word-break:break-all;font-size:12px;text-align:center;display:block;margin-bottom:16px}
-.small{color:#9CA3AF;font-size:12px;text-align:center;margin:0}
+.small{color:#6B7280;font-size:12px;text-align:center;margin:0}
 .todo{margin:0 0 20px;padding:12px 16px 12px 32px;background:#F9FAFB;border:1px solid #E4E7EC;border-radius:8px;color:#4B5563;font-size:15px;line-height:1.9}
-.unsub{color:#9CA3AF;font-size:12px;text-align:center;margin:24px 0 0;padding-top:16px;border-top:1px solid #E4E7EC}
-.unsub a{color:#9CA3AF}
+.unsub{color:#6B7280;font-size:12px;text-align:center;margin:24px 0 0;padding-top:16px;border-top:1px solid #E4E7EC}
+.unsub a{color:#6B7280}
 `;
 
 const LOGO = `<div class="logo">
@@ -66,8 +66,8 @@ export function emailChangeEmail(link, newEmail) {
 
 export function clubApprovedEmail(clubName, clubUrl) {
   return wrap(`
-    <h1>Your club has been approved! 🎉</h1>
-    <p>Great news — <strong>${esc(clubName)}</strong> has been approved and is now live on CubingClubs.net.</p>
+    <h1>Your club has been approved!</h1>
+    <p>Great news: <strong>${esc(clubName)}</strong> has been approved and is now live on CubingClubs.net.</p>
     <a class="btn" href="${esc(clubUrl)}">View Your Club Page</a>
     <p class="small">Log in to your dashboard any time to update your listing or schedule meetings.</p>
   `);
@@ -83,12 +83,10 @@ export function clubDeniedEmail(clubName, reason) {
   `);
 }
 
-export async function sendEmail({ to, subject, html }, env) {
-  if (!env.RESEND_API_KEY) {
-    // Dev mode: log instead of sending
-    console.log(`[email] No RESEND_API_KEY — skipping send to ${to}: ${subject}`);
-    return;
-  }
+export async function sendEmail({ to, subject, html, headers }, env) {
+  // Fail closed: a missing key used to log and return, so every caller (and
+  // the reminder Worker) counted an email nobody received as sent.
+  if (!env.RESEND_API_KEY) throw new Error('RESEND_API_KEY is not configured');
   // No fallback on purpose: the old default pointed at a domain with no DNS,
   // so an unset value failed every send silently instead of loudly.
   if (!env.EMAIL_FROM) throw new Error('EMAIL_FROM is not configured');
@@ -96,7 +94,7 @@ export async function sendEmail({ to, subject, html }, env) {
   const res = await fetch('https://api.resend.com/emails', {
     method: 'POST',
     headers: { 'Authorization': `Bearer ${env.RESEND_API_KEY}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ from, to, subject, html, reply_to: 'cubingclubs@gmail.com' }),
+    body: JSON.stringify({ from, to, subject, html, reply_to: 'cubingclubs@gmail.com', ...(headers ? { headers } : {}) }),
   });
   if (!res.ok) {
     const body = await res.text();

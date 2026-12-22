@@ -6,10 +6,11 @@
 //   - a server-rendered body, so the page's content does not depend on the JS
 
 import { esc, jsonForScriptTag, slugifyRegion, notFound } from './_lib/html.js';
+import { LINK_FIELDS, parseWebLink } from './_lib/club-fields.js';
 
 const STATIC_PAGES = new Set([
   'dashboard', 'signup', 'admin', 'verify-email',
-  'forgot-password', 'reset-password', 'club', 'privacy-policy', 'clubs',
+  'forgot-password', 'reset-password', 'club', 'privacy-policy', 'clubs', 'offline',
 ]);
 
 // Slugs that were repaired after the fact. The old URLs went out in the
@@ -53,9 +54,9 @@ function buildTitle(club) {
   const descriptor = SELF_DESCRIBING.test(name) ? '' : ' Cubing Club';
 
   const candidates = [
-    region ? `${name}${descriptor} — ${region}${BRAND}` : null,
-    region ? `${name}${descriptor} — ${region}` : null,
-    club.city ? `${name}${descriptor} — ${club.city}` : null,
+    region ? `${name}${descriptor} in ${region}${BRAND}` : null,
+    region ? `${name}${descriptor} in ${region}` : null,
+    club.city ? `${name}${descriptor} in ${club.city}` : null,
     `${name}${descriptor}${BRAND}`,
     `${name}${descriptor}`,
     name,
@@ -193,14 +194,13 @@ export async function onRequest({ request, env, params }) {
   const description = buildDescription(club, meetings);
 
   // ── JSON-LD ───────────────────────────────────────────────────────────────
-  const sameAs = [
-    club.website,
-    club.youtube,
-    club.instagram  ? `https://instagram.com/${club.instagram.replace(/^@/,'')}` : null,
-    club.tiktok     ? `https://tiktok.com/@${club.tiktok.replace(/^@/,'')}` : null,
-    club.facebook,
-    club.community_group,
-  ].filter(u => u && u.startsWith('http'));
+  // Stored links are full URLs or bare domains (instagram included; the old
+  // handle-to-URL rewrite produced https://instagram.com/https://...).
+  // parseWebLink drops anything that is not an http(s) address.
+  const sameAs = LINK_FIELDS
+    .map(f => parseWebLink(club[f]))
+    .filter(Boolean)
+    .map(u => u.href);
 
   const openingHours = meetings
     .map(meetingToOpeningHours)
@@ -272,8 +272,8 @@ export async function onRequest({ request, env, params }) {
 <meta name="twitter:image" content="${esc(image)}" />
 <meta name="geo.region" content="${esc([club.state, club.country].filter(Boolean).join('-'))}" />
 ${club.city ? `<meta name="geo.placename" content="${esc(club.city)}" />` : ''}
-${club.lat && club.lng ? `<meta name="geo.position" content="${club.lat};${club.lng}" />
-<meta name="ICBM" content="${club.lat}, ${club.lng}" />` : ''}
+${club.lat && club.lng ? `<meta name="geo.position" content="${Number(club.lat)};${Number(club.lng)}" />
+<meta name="ICBM" content="${Number(club.lat)}, ${Number(club.lng)}" />` : ''}
 <script type="application/ld+json">${jsonForScriptTag(jsonLd)}</script>
 <script type="application/ld+json">${jsonForScriptTag(breadcrumbs)}</script>`;
 
@@ -306,14 +306,14 @@ ${club.lat && club.lng ? `<meta name="geo.position" content="${club.lat};${club.
       <h1 class="profile-name">${esc(club.name)}</h1>
       ${club.meeting_place_name ? `<div class="profile-location" style="margin-bottom:3px;">${esc(club.meeting_place_name)}</div>` : ''}
       ${loc ? `<div class="profile-location">${esc(loc)}</div>` : ''}
-      ${schoolLabel ? `<div><span class="school-badge">🎓 ${esc(schoolLabel)}</span></div>` : ''}
+      ${schoolLabel ? `<div><span class="school-badge">${esc(schoolLabel)}</span></div>` : ''}
     </div>
 
     ${club.description ? `<p class="description">${esc(club.description)}</p>` : ''}
 
     ${inlineable(club.photo_url) ? `<div class="club-photo-section"><img class="club-photo-thumb" src="${esc(club.photo_url)}" alt="${esc(club.name)} club photo" /></div>` : ''}
 
-    <h2 class="section-title">Upcoming Meetings</h2>
+    <h2 class="section-title">Upcoming meetings</h2>
     ${meetings.length
       ? meetings.map(ssrMeetingCard).join('')
       : '<div class="empty-state">No upcoming meetings scheduled yet.</div>'}
@@ -330,7 +330,7 @@ ${club.lat && club.lng ? `<meta name="geo.position" content="${club.lat};${club.
   let html = await assetResponse.text();
 
   // Replace generic title + inject all head meta
-  html = html.replace('<title>Club — CubingClubs.net</title>', headInjection);
+  html = html.replace('<title>Club | CubingClubs.net</title>', headInjection);
 
   // Swap the loading placeholder for the rendered club. Kept as two
   // single-line replacements so neither depends on the file's line endings.

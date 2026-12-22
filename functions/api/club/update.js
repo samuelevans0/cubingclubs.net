@@ -6,34 +6,15 @@
 // /api/club/autosave, which enforces none of it — so a rejection here never
 // costs the user their typing.
 
+import { geocode } from "../../_lib/geocode.js";
 import { getSession, json, cors } from "../../_lib/auth.js";
 import { notifyAdmins } from "../../_lib/webpush.js";
 import { normaliseLocationFields } from "../../_lib/location.js";
-import { validateClubName, validateSlug, normaliseSlug, generateSlug, isSlugTaken } from "../../_lib/club-identity.js";
+import { validateClubName, validateSlug, normaliseSlug, generateSlug, isSlugTaken, slugTaken } from "../../_lib/club-identity.js";
 import {
   ALLOWED_FIELDS, LIMITS, checkLimits, validateSocials, hasContact,
   MIN_DESCRIPTION, CONTACT_ERROR,
 } from "../../_lib/club-fields.js";
-
-async function geocode(body) {
-  try {
-    const params = new URLSearchParams({ format: "json", limit: "1" });
-    const street = [body.address, body.address_line2].filter(Boolean).join(", ");
-    if (street) params.set("street", street);
-    if (body.city) params.set("city", body.city);
-    if (body.state) params.set("state", body.state);
-    if (body.postal_code) params.set("postalcode", body.postal_code);
-    if (body.country) params.set("country", body.country);
-    const res = await fetch(`https://nominatim.openstreetmap.org/search?${params}`, {
-      headers: { "User-Agent": "CubingClubs/1.0 (cubingclubs.net)" }
-    });
-    const data = await res.json();
-    if (!data.length) return null;
-    return { lat: parseFloat(data[0].lat), lng: parseFloat(data[0].lon) };
-  } catch {
-    return null;
-  }
-}
 
 export async function onRequestPost({ request, env, waitUntil }) {
   const session = await getSession(request, env.DB);
@@ -93,6 +74,9 @@ export async function onRequestPost({ request, env, waitUntil }) {
         return json({ error: 'That profile URL is already taken.' }, 409);
       }
     }
+  } else if (existing?.slug && validateSlug(existing.slug)) {
+    // A slug saved before validation tightened must not ride through a submit.
+    return json({ error: validateSlug(existing.slug) }, 400);
   }
 
   // A submitted club must be reachable, so never let one through without a slug.
@@ -126,12 +110,13 @@ export async function onRequestPost({ request, env, waitUntil }) {
     if (isFirstSubmission) updates.push("submitted_at = datetime('now')");
     updates.push("updated_at = datetime('now')");
     values.push(session.user_id);
-    await env.DB.prepare(
+    const w = await env.DB.prepare(
       `UPDATE clubs SET ${updates.join(", ")} WHERE user_id = ?`
-    ).bind(...values).run();
+    ).bind(...values).run().catch(slugTaken);
+    if (w.slugTaken) return json({ error: 'That profile URL is already taken.' }, 409);
   } else {
     const autoSlug = body.slug || await generateSlug(body.name, env.DB);
-    await env.DB.prepare(
+    const w = await env.DB.prepare(
       `INSERT INTO clubs (user_id, name, slug, meeting_place_name, address, address_line2, city, state, country,
         postal_code, school_type, lat, lng, website, description, logo_url, photo_url, contact,
         youtube, instagram, tiktok, facebook, community_group, phone,
@@ -150,7 +135,8 @@ export async function onRequestPost({ request, env, waitUntil }) {
       body.def_time || "", body.def_end_time || "", body.def_location_name || "",
       body.def_address || "", body.def_address_line2 || "",
       body.def_city || "", body.def_state || "", body.def_country || ""
-    ).run();
+    ).run().catch(slugTaken);
+    if (w.slugTaken) return json({ error: 'That profile URL is already taken.' }, 409);
   }
 
   if (isFirstSubmission) {
